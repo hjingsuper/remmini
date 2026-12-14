@@ -1,0 +1,28 @@
+# Swift / Xcode
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/
+xcuserdata/
+.DS_Store
+
+# Local builds, imported art, diagnostics and editor state
+*.app/
+*.dmg
+*.zip
+/dist/
+/outputs/
+/work/
+/.codex/
+/Assets/
+/LocalPets/
+*.webp
+*.png
+*.gif
+!docs/sprout.gif
+pet.json
+*.sqlite*
+*.jsonl
+*.log
+.env
+.env.*

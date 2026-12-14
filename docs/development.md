@@ -1,0 +1,47 @@
+# 开发与测试 · Development
+
+[中文](../README.md) · [English](../README.en.md)
+
+RemMini is a Swift Package Manager executable using AppKit, Core Graphics, Image I/O and SQLite. There are no external package dependencies. The packaging script creates a local ad-hoc signed accessory app. The app is built for the architecture of the Mac running the build.
+
+## 常用命令 · Commands
+
+Run these from the repository root.
+
+| Command | Effect |
+| --- | --- |
+| `./script/build_and_run.sh` | Build, run offline checks, sign and launch `dist/RemMini.app` |
+| `./script/build_and_run.sh --build` | Build and check without launching |
+| `./script/check_player.sh` | Test the built-in example and playback using a temporary database |
+| `./script/check_player.sh /path/to/pack` | Also validate a local image or folder |
+| `./script/check_player.sh --live` | Also read the current user's Codex databases |
+| `./script/export_example.sh /path/to/new-folder --preview` | Export two example PNGs and the README animation |
+| `xcrun swift-format lint --strict Package.swift Sources/RemMini/*.swift Checks/Verify.swift script/Example.swift` | Check formatting with the Swift toolchain |
+
+`--build` is safe to use while another install is open. Quit the app if it was launched from this checkout's `dist` folder before replacing it. A regular launch only restarts the app built in this checkout.
+
+## 运行逻辑 · Runtime
+
+- [Motion.swift](../Sources/RemMini/Motion.swift) maps actions to timing and frames. Dragging and explicit previews take priority. A pointer that keeps moving cannot indefinitely replace a work animation. Reduce Motion uses still poses.
+- [Sprout.swift](../Sources/RemMini/Sprout.swift) draws the example at runtime. [Artwork.swift](../Sources/RemMini/Artwork.swift) validates user-supplied images before switching characters. See [sprite layout](artwork.md).
+- [TaskReader.swift](../Sources/RemMini/TaskReader.swift) reads up to 48 recent, unarchived top-level user sessions. It opens the local SQLite files read-only when tracking is enabled. In-progress turns with no updates for four hours are ignored. A concrete action outranks a generic thinking state. Completed tools are eligible for about 2.6 seconds. An unclassified command ending within 350 ms of a recognized sibling can inherit its action.
+- [CommandActivity.swift](../Sources/RemMini/CommandActivity.swift) recognizes a limited set of command names and options locally. It never executes the commands. An opaque script can appear as thinking.
+- [Checks/Verify.swift](../Checks/Verify.swift) exercises all 92 displayed tiles, 19 animated actions, 16 gaze directions, nap and wake behavior, concurrent turns and simulated time. The default checks require no Codex data.
+
+## 诊断 · Diagnostics
+
+普通启动不写动作日志。只有显式选择诊断参数才会记录下列计数。任务跟随默认关闭，右键打开后会读取本机 Codex 状态。下表中的两种任务监控模式会在采样期间临时启用读取。
+
+| Launch flag | Sampling behavior |
+| --- | --- |
+| `--verify` | Record window and drawing counters for 90 seconds, respecting the task tracking preference |
+| `--monitor` | Track tasks for 10 minutes. When launched from a Codex turn, exclude that supervising turn |
+| `--wake-check` | Requires an active Codex turn. Temporarily follow that turn's real tools and count gaps as idle. End early with the command below or wait up to 12 minutes |
+
+The current diagnostic directory is recorded in `dist/.rem-session`. During a wake check, use `touch "$(cat dist/.rem-session)/finish"` to stop sampling and restore normal tracking preferences. Diagnostic logs stay in the system temporary directory.
+
+In `health.jsonl`, `requested` is the task action, `target` includes local interactions and `row` and `column` identify the last painted tile, indexed from zero. `ordered` tracks the window's presence and `visible` also checks occlusion. A lock screen can cover a window that is still drawing. Logs contain timestamps, process IDs, counts, action indices, settings and flags. They omit chat text, commands and file contents.
+
+## 提交之前 · Before contributing
+
+Use a clean checkout to test the default build. Keep personal sprites, paths, task data, signed builds and runtime logs out of commits. Bug reports can use the built-in Sprout and a short sequence of reproducible steps.
