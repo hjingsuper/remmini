@@ -4,9 +4,9 @@
 
 ## 公开下载 · Public packs
 
-打开[雷姆](https://hjingsuper.github.io/remmini/#rem-xl)或[小芽](https://hjingsuper.github.io/remmini/#sprout-mini)的展示页。V2 包包含 `pet.json` 和 1536 × 2288 的主图。RemMini V3 包包含 `pet.json`、1536 × 3536 的主图和 768 × 832 的扩展图。网页默认下载的 macOS 应用已带有播放器和两张图，无需导入。只需要素材时，选择「导出素材 → 图集 → V3 纯素材包」。角色和美术适用[各自的许可](../ARTWORK.md)。
+打开[雷姆](https://hjingsuper.github.io/remmini/#rem-xl)或[小芽](https://hjingsuper.github.io/remmini/#sprout-mini)的展示页。V2 包包含 `pet.json` 和 1536 × 2288 的主图。RemMini V3 包包含 `pet.json`、1536 × 3536 的主图和 768 × 832 的扩展图。网页默认下载的 macOS 应用已带有播放器和两张图，无需导入。只需要素材时，可在「素材预览」中下载「V3 纯素材包」，也可以点击图集缩略图放大并单独下载。角色和美术适用[各自的许可](../ARTWORK.md)。
 
-The V2 compatibility pack reuses the V3 cells to fill the nine variable-length loops (6, 8, 8, 4, 5, 8, 6, 6, 6 frames). It keeps the neutral pose in row 1, column 7 and the 16 look directions in rows 10–11. Each GIF archive contains 19 actions plus one clockwise gaze cycle. The macOS app already includes both V3 sheets. Choose **Export artwork → Sheet** to download them separately.
+The V2 compatibility pack reuses the V3 cells to fill the nine variable-length loops (6, 8, 8, 4, 5, 8, 6, 6, 6 frames). It keeps the neutral pose in row 1, column 7 and the 16 look directions in rows 10–11. Each GIF archive contains 19 actions plus one clockwise gaze cycle. The macOS app already includes both V3 sheets. Under **Artwork**, select **V3 artwork ZIP** for the full pack or click a sheet thumbnail to enlarge and download it separately.
 
 ## 做一套自己的桌宠
 

@@ -31,9 +31,7 @@ const icons = {
   copy: '<rect x="8" y="4" width="13" height="15" rx="2"/><path d="M15 19v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3"/>',
   pause: '<path stroke-width="4.2" d="M8 5v14m8-14v14"/>',
   play: '<path fill="currentColor" d="M6 4v16l14-8Z"/>',
-  gif: '<rect x="2" y="3" width="20" height="18" rx="3"/><text x="4" y="15" stroke="none" fill="currentColor" font-size="8" font-weight="bold">GIF</text>',
   film: '<rect x="2" y="3" width="20" height="18" rx="3"/><path d="M6 3v18M18 3v18M2 8h4m-4 8h4m12-8h4m-4 8h4M2 12h20"/>',
-  image: '<rect x="2" y="3" width="20" height="18" rx="3"/><path d="m3 18 6-6 5 5 3-3 5 5"/><circle cx="15" cy="9" r="2"/>',
   link: '<path d="M10 14l4-4m-2 8-2 2a5.66 5.66 0 0 1-8-8l4-4a5.66 5.66 0 0 1 8 0m-4 8a5.66 5.66 0 0 0 8 0l4-4a5.66 5.66 0 0 0-8-8l-2 2"/>'
 }
 function icon(el, key) {
@@ -84,18 +82,16 @@ function artwork(slug) {
 }
 
 async function showPet() {
+  if (!thumbnails.size) buildActions()
   canvas.classList.toggle("sprout", id === "sprout-mini")
   const current = id
   clearTimeout(timer)
   art = null
   ctx.clearRect(0, 0, 192, 208)
   delete canvas.dataset.pose
-  $("loading").textContent = "…"
-  document.querySelectorAll("#pets a").forEach(el => {
-    if (el.hash === "#" + id) el.setAttribute("aria-current", "page")
-    else el.removeAttribute("aria-current")
-  })
+  $("loading").textContent = t("正在加载动作…|Loading poses…")
   render()
+  observeAssets.observe($("export-title").closest("section"))
   try {
     const [sheets, timeline] = await Promise.all([
       artwork(current),
@@ -105,6 +101,10 @@ async function showPet() {
     motions = timeline
     art = sheets
     $("loading").textContent = ""
+    for (const [action, button] of thumbnails) {
+      const gaze = typeof action === "number"
+      paint(button.querySelector("canvas"), gaze ? "gaze" : action, gaze ? action : 1)
+    }
     draw()
   } catch (error) {
     if (current !== id) return
@@ -113,25 +113,36 @@ async function showPet() {
   }
 }
 
+function paint(target, action, index) {
+  const row = motions[action][0] + Math.floor(index / 8)
+  const brush = target.getContext("2d")
+  brush.clearRect(0, 0, target.width, target.height)
+  brush.drawImage(art[Number(row >= 17)], (index % 8) * 192, (row % 17) * 208, 192, 208,
+    0, 0, target.width, target.height)
+  target.dataset.pose = row + "," + index % 8
+}
+
 function draw() {
   clearTimeout(timer)
   const looking = group === 3
-  $("gif").querySelector("span").textContent = t(looking ? "视线 GIF|Gaze GIF" : "当前 GIF|Current GIF")
   const action = looking ? "gaze" : selected
   const index = looking ? (angle ?? selected) : frame
   const pose = looking ? t("视线|Gaze") + " · " + index * 22.5 + "°" : t(labels[action])
   $("pose").textContent = pose
   canvas.setAttribute("aria-label", t(pets[id].name) + " · " + pose)
-  if (looking) {
-    Array.from($("actions").children).forEach((el, i) => active(el, i === index))
+  const button = thumbnails.get(looking ? index : action)
+  if (pressed !== button) {
+    if (pressed) active(pressed, false)
+    active(button, true)
+    pressed = button
   }
+  showGIF(action)
   if (!art) return
-  const [baseRow, ...timing] = motions[action]
-  const row = baseRow + Math.floor(index / 8)
-  ctx.clearRect(0, 0, 192, 208)
-  ctx.drawImage(art[Number(row >= 17)], (index % 8) * 192, (row % 17) * 208, 192, 208, 0, 0, 192, 208)
-  canvas.dataset.pose = row + "," + index % 8
+  paint(canvas, action, index)
+  if (!looking) paint(button.querySelector("canvas"), action, index)
+  if (!$("still").hidden) paint($("still"), action, index)
   if (!paused && (!looking || (following && angle === null))) {
+    const timing = motions[action].slice(1)
     timer = setTimeout(() => {
       if (looking) selected = (selected + 1) % 16
       else frame = (frame + 1) % timing.length
@@ -152,45 +163,59 @@ function playback() {
   draw()
 }
 function choose(next, action, track = false) {
-  const focused = document.activeElement
-  const focusGroup = $("groups").contains(focused)
-  const focusAction = $("actions").contains(focused)
   group = next
   selected = action ?? groups[group][1]
   following = track
   angle = null
   frame = 0
   paused = group === 3 ? !track : false
-  controls()
-  if (focusGroup) $("groups").children[group].focus({preventScroll: true})
-  if (focusAction) $("actions").querySelector('[aria-pressed="true"]').focus({preventScroll: true})
-}
-function controls() {
-  const actions = $("actions")
-  $("groups").replaceChildren(...groups.map(([name], i) => {
-    const el = document.createElement("button")
-    el.textContent = t(name)
-    active(el, i === group)
-    el.onclick = () => choose(i, null, i === 3)
-    return el
-  }))
-  actions.dataset.group = group
-  const values = groups[group].slice(1)
-  actions.replaceChildren(...values.map((action, i) => {
-    const el = document.createElement("button")
-    el.textContent = group === 3 ? i * 22.5 + "°" : t(labels[action])
-    if (group >= 2) {
-      const arrow = document.createElement("i")
-      arrow.textContent = "↑"
-      arrow.setAttribute("aria-hidden", "true")
-      arrow.style.transform = "rotate(" + i * 360 / values.length + "deg)"
-      el.prepend(arrow)
-    }
-    el.onclick = () => choose(group, action)
-    active(el, selected === action)
-    return el
-  }))
   playback()
+}
+
+const thumbnails = new Map()
+let pressed
+function buildActions() {
+  groups.forEach(([title, ...values], sectionIndex) => {
+    const section = document.createElement("section")
+    const heading = document.createElement("h2")
+    heading.id = "category-" + sectionIndex
+    heading.dataset.t = title
+    section.setAttribute("aria-labelledby", heading.id)
+    const grid = document.createElement("div")
+    grid.className = "poses"
+    grid.dataset.group = sectionIndex
+    for (const [i, action] of values.entries()) {
+      const button = document.createElement("button")
+      button.dataset.action = action
+      active(button, false)
+      const thumb = document.createElement("canvas")
+      thumb.width = 96
+      thumb.height = 104
+      thumb.getContext("2d").imageSmoothingQuality = "high"
+      thumb.setAttribute("aria-hidden", "true")
+      const caption = document.createElement("span")
+      if (sectionIndex === 3) caption.textContent = i * 22.5 + "°"
+      else caption.dataset.t = labels[action]
+      button.append(thumb, caption)
+      if (sectionIndex >= 2) {
+        const arrow = document.createElement("i")
+        arrow.textContent = "↑"
+        arrow.setAttribute("aria-hidden", "true")
+        arrow.style.transform = "rotate(" + i * 360 / values.length + "deg)"
+        button.append(arrow)
+      }
+      button.onclick = () => {
+        choose(sectionIndex, action)
+        if (stage.getBoundingClientRect().bottom < stage.offsetHeight / 2) {
+          stage.scrollIntoView({block: "start", behavior: reducedMotion.matches ? "instant" : "smooth"})
+        }
+      }
+      thumbnails.set(action, button)
+      grid.append(button)
+    }
+    section.append(heading, grid)
+    $("actions").append(section)
+  })
 }
 $("follow").onclick = () => following ? choose(0) : choose(3, null, true)
 $("play").onclick = () => {
@@ -204,7 +229,7 @@ $("play").onclick = () => {
 }
 function zoom() {
   const full = stage.classList.toggle("zoom")
-  for (const el of document.querySelectorAll("header, aside, footer, #groups, #actions")) el.inert = full
+  for (const el of document.querySelectorAll("header, aside, footer, .byline, #actions")) el.inert = full
   playback()
   $("expand").focus({preventScroll: true})
 }
@@ -300,7 +325,7 @@ function render() {
   document.title = t(pets[id].name) + " · RemMini"
   $("license").textContent = id === "rem-xl" ? t("雷姆 · 同人素材说明|Rem · Fan art terms") : t("小芽 · MIT 许可|Sprout · MIT")
   downloads()
-  controls()
+  playback()
 }
 $("language").onclick = () => { lang = 1 - lang; render() }
 $("theme").onclick = () => {
@@ -320,38 +345,117 @@ async function copy(value) {
 $("copy").onclick = () => copy($("command").textContent)
 $("share").onclick = () => sharePet(id)
 
-function save(bytes, name, type) {
-  const a = document.createElement("a")
-  a.href = URL.createObjectURL(new Blob([bytes], {type}))
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-}
-function exporter(el, run) {
-  el.onclick = async () => {
-    el.disabled = true
-    try { await run(id) }
-    catch (error) {
-      console.error(error)
-      notice("下载失败，请重试|Download failed. Please try again.")
-    } finally { el.disabled = false }
+// Keep the original files for download. The preview URLs only live as long
+// as this detail page, even if a previous request finishes after navigation.
+const atlases = [
+  {key: "base", title: "V3 主图|V3 base", size: "1536 × 3536", version: 3, file: "spritesheet.webp"},
+  {key: "extra", title: "动作扩展|Activities", size: "768 × 832", version: 3, file: "activities.webp"},
+  {key: "v2", title: "V2 主图|V2 base", size: "1536 × 2288", version: 2, file: "spritesheet.webp"}
+]
+let assets = new Map()
+const dialog = $("sheets")
+const enlarged = $("sheet-view").querySelector("img")
+function buildAtlases() {
+  for (const sheet of atlases) {
+    const figure = $("atlas").content.firstElementChild.cloneNode(true)
+    const button = figure.querySelector("button")
+    const link = figure.querySelector("a")
+    const [zh, en] = sheet.title.split("|")
+    button.dataset.sheet = sheet.key
+    button.dataset.label = "放大" + zh + "|Enlarge " + en
+    link.dataset.label = "下载" + zh + "|Download " + en
+    link.querySelector("span").dataset.t = sheet.title
+    figure.querySelector("small").textContent = sheet.size
+    button.onclick = () => {
+      $("sheet-title").textContent = t(sheet.title) + " · " + sheet.size
+      enlarged.src = link.href
+      enlarged.alt = t(pets[id].name) + " · " + t(sheet.title)
+      $("sheet-download").href = link.href
+      $("sheet-download").download = link.download
+      dialog.showModal()
+    }
+    $("atlases").append(figure)
   }
 }
-exporter($("gif"), async pet => {
-  const name = (group === 3 ? "gaze" : selected) + ".gif"
-  const archive = await load(path(pet, "-gifs.zip"), unpack)
-  if (!archive.has(name)) throw new Error("Missing GIF " + name)
-  save(archive.get(name), pet + "-" + name, "image/gif")
-})
-$("sheet").onclick = () => $("sheets").showModal()
-document.querySelectorAll("[data-sheet]").forEach(el => exporter(el, async pet => {
-  const key = el.dataset.sheet
-  const v = key === "v2" ? 2 : 3
-  const name = key === "extra" ? "activities.webp" : "spritesheet.webp"
-  const pack = await files(pet, v)
-  save(pack.get(name), pet + "-v" + v + "-" + name, "image/webp")
-  $("sheets").close()
-}))
+$("sheet-zoom").onclick = () => {
+  const full = $("sheet-zoom").getAttribute("aria-pressed") !== "true"
+  active($("sheet-zoom"), full)
+  $("sheet-view").scrollTo(0, 0)
+}
+dialog.onclose = () => {
+  active($("sheet-zoom"), false)
+  enlarged.removeAttribute("src")
+  $("sheet-download").removeAttribute("href")
+}
+
+function resetAssets() {
+  observeAssets.disconnect()
+  if (dialog.open) dialog.close()
+  for (const url of assets.values()) URL.revokeObjectURL(url)
+  assets = new Map()
+  $("asset-error").hidden = true
+  $("gif-preview").removeAttribute("src")
+  $("gif").removeAttribute("href")
+  for (const figure of $("atlases").children) {
+    figure.querySelector("img").removeAttribute("src")
+    figure.querySelector("button").disabled = true
+    figure.querySelector("a").removeAttribute("href")
+  }
+  for (const target of document.querySelectorAll("#actions canvas, #still")) {
+    target.getContext("2d").clearRect(0, 0, target.width, target.height)
+    delete target.dataset.pose
+  }
+}
+
+function showGIF(action) {
+  const name = action + ".gif"
+  const url = assets.get(name)
+  $("gif-title").textContent = t(action === "gaze" ? "16 向环视|Gaze cycle" : labels[action])
+  if (url && $("gif-preview").src !== url) {
+    $("gif-preview").src = $("gif").href = url
+    $("gif").download = id + "-" + name
+  }
+  $("gif-preview").hidden = paused || !url
+  $("still").hidden = !$("gif-preview").hidden
+}
+
+function loadAssets() {
+  const current = assets
+  $("asset-error").hidden = true
+  function failed() {
+    if (assets === current) $("asset-error").hidden = false
+  }
+  load(path(id, "-gifs.zip"), unpack).then(archive => {
+    if (assets !== current) return
+    for (const [name, bytes] of archive) {
+      if (!assets.has(name)) assets.set(name, URL.createObjectURL(new Blob([bytes], {type: "image/gif"})))
+    }
+    showGIF(group === 3 ? "gaze" : selected)
+  }).catch(failed)
+  for (const sheet of atlases) {
+    if (assets.has(sheet.key)) continue
+    files(id, sheet.version).then(pack => {
+      if (assets !== current || assets.has(sheet.key)) return
+      const button = document.querySelector('[data-sheet="' + sheet.key + '"]')
+      const link = button.closest("figure").querySelector("a")
+      const url = URL.createObjectURL(new Blob([pack.get(sheet.file)], {type: "image/webp"}))
+      assets.set(sheet.key, url)
+      link.href = button.querySelector("img").src = url
+      link.download = id + "-v" + sheet.version + "-" + sheet.file
+      button.disabled = false
+    }).catch(failed)
+  }
+}
+
+// Phone screens may never scroll past the actions. Leave the GIF and V2
+// archives alone until their previews are close to the viewport.
+const observeAssets = new IntersectionObserver(entries => {
+  if (id && entries.some(entry => entry.isIntersecting)) {
+    observeAssets.disconnect()
+    loadAssets()
+  }
+}, {rootMargin: "240px"})
+$("retry").onclick = loadAssets
 
 const query = $("query")
 let kind = "all"
@@ -381,16 +485,10 @@ function makeCard(slug, pet) {
     find(".tags").append(chip)
   }
 
-  const tab = document.createElement("a")
-  tab.href = "#" + slug
   const pic = find("img")
   const thumbnail = find("canvas")
   const brush = thumbnail.getContext("2d")
   pic.src = "pets/" + slug + "/wave.gif"
-  const tabLabel = document.createElement("span")
-  tabLabel.dataset.t = pet.name
-  tab.append(pic.cloneNode(), tabLabel)
-  $("pets").append(tab)
   $("results").append(card)
 
   let focus = null
@@ -464,13 +562,13 @@ document.addEventListener("keydown", event => {
 
 function route() {
   if (stage.classList.contains("zoom")) zoom()
-  if ($("sheets").open) $("sheets").close()
+  if (id) resetAssets()
   clearTimeout(timer)
   $("notice").textContent = ""
   const slug = location.hash.slice(1)
   const detail = Object.hasOwn(pets, slug)
   $("gallery").hidden = detail
-  $("details").hidden = $("pets").hidden = $("share").hidden = !detail
+  $("details").hidden = $("share").hidden = !detail
   version = 3
   curl = false
   window.scrollTo(0, 0)
@@ -479,6 +577,7 @@ function route() {
       group = frame = 0
       selected = "idle"
       following = false
+      angle = null
       paused = reducedMotion.matches
     }
     id = slug
@@ -493,6 +592,7 @@ function route() {
   }
 }
 for (const [slug, pet] of Object.entries(pets)) makeCard(slug, pet)
+buildAtlases()
 document.querySelectorAll("[data-icon]").forEach(el => icon(el, el.dataset.icon))
 window.addEventListener("hashchange", route)
 window.addEventListener("pageshow", event => { if (event.persisted) route() })

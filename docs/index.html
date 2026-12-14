@@ -6,14 +6,13 @@
   <meta name="description" content="搜索雷姆和小芽，预览 19 组动作和 16 向视线，下载支持 Codex 任务联动的 RemMini V3 增强版。">
   <title>宠物图鉴 · RemMini</title>
   <link rel="icon" href="leaf.svg">
-  <link rel="stylesheet" href="site.css?v=3.0.1">
-  <script type="module" src="site.js?v=3.0.1"></script>
+  <link rel="stylesheet" href="site.css?v=3.0.2">
+  <script type="module" src="site.js?v=3.0.2"></script>
 </head>
 <body>
   <header>
     <nav>
       <a class="brand" href="#/"><img src="leaf.svg" width="48" height="44" alt="">RemMini</a>
-      <div class="segment pets" id="pets" hidden></div>
       <div class="tools">
         <a class="github" aria-label="GitHub" href="https://github.com/hjingsuper/remmini">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.15c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.7-1.29-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.77 2.72 1.26 3.38.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.3 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.19 1.2a11 11 0 0 1 5.81 0c2.22-1.51 3.19-1.2 3.19-1.2.64 1.6.24 2.78.12 3.08.75.82 1.2 1.85 1.2 3.12 0 4.46-2.72 5.44-5.31 5.72.42.36.79 1.07.79 2.16v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .6Z"/></svg>
@@ -85,7 +84,6 @@
           <span id="pose"></span>
           <button class="round" id="expand" data-icon="expand" data-label="放大预览|Expand preview"></button>
         </div>
-        <div class="segment" id="groups"></div>
         <div id="actions"></div>
       </section>
       <aside>
@@ -114,11 +112,38 @@
           <a id="release" href="https://github.com/hjingsuper/remmini/releases/tag/v3.0.0" data-t="未获 Apple 公证 · 查看安装说明和校验值|Not notarized · Installation notes &amp; checksums">未获 Apple 公证 · 查看安装说明和校验值</a>
         </section>
         <section class="export card" aria-labelledby="export-title">
-          <h2 id="export-title" data-t="导出素材|Export artwork">导出素材</h2>
-          <div>
-            <button id="gif" data-icon="gif"><span data-t="当前 GIF|Current GIF">当前 GIF</span></button>
+          <div class="asset-heading">
+            <h2 id="export-title" data-t="素材预览|Artwork">素材预览</h2>
             <a id="all" download data-icon="film"><span data-t="全部 GIF|All GIFs">全部 GIF</span></a>
-            <button id="sheet" data-icon="image"><span data-t="图集|Sheet">图集</span></button>
+          </div>
+          <div class="current-gif">
+            <div class="checker">
+              <img id="gif-preview" width="192" height="208" alt="" hidden>
+              <canvas id="still" width="192" height="208" aria-hidden="true"></canvas>
+            </div>
+            <div>
+              <h3 id="gif-title"></h3>
+              <small>192 × 208 · GIF</small>
+              <a id="gif" download data-icon="download"><span data-t="下载 GIF|Download GIF">下载 GIF</span></a>
+            </div>
+          </div>
+          <div class="asset-heading">
+            <h3 data-t="精灵图集|Sprite sheets">精灵图集</h3>
+            <a id="artPack" download data-icon="download"><span data-t="V3 纯素材包|V3 artwork ZIP"></span></a>
+          </div>
+          <div id="atlases"></div>
+          <template id="atlas">
+            <figure>
+              <button class="checker" data-icon="expand" disabled><img alt=""></button>
+              <figcaption>
+                <a download data-icon="download"><span></span></a>
+                <small></small>
+              </figcaption>
+            </figure>
+          </template>
+          <div id="asset-error" hidden role="status">
+            <span data-t="部分素材加载失败|Some previews failed to load"></span>
+            <button id="retry" data-t="重试|Retry"></button>
           </div>
         </section>
       </aside>
@@ -129,13 +154,15 @@
     <a id="license" href="https://github.com/hjingsuper/remmini/blob/main/ARTWORK.md"></a>
     <button id="share" hidden data-icon="link"><span data-t="复制分享链接|Copy link">复制分享链接</span></button>
   </footer>
-  <dialog id="sheets">
-    <h2 data-t="下载图集|Download sheets">下载图集</h2>
-    <a class="wide" id="artPack" download data-t="V3 纯素材包 · ZIP|V3 artwork only · ZIP"></a>
-    <button class="wide" data-sheet="base" data-t="V3 主图 · 1536 × 3536|V3 base · 1536 × 3536"></button>
-    <button class="wide" data-sheet="extra" data-t="动作扩展 · 768 × 832|Activities · 768 × 832"></button>
-    <button class="wide" data-sheet="v2" data-t="V2 主图 · 1536 × 2288|V2 base · 1536 × 2288"></button>
-    <form method="dialog"><button data-t="关闭|Close"></button></form>
+  <dialog id="sheets" aria-labelledby="sheet-title">
+    <div class="asset-heading">
+      <h2 id="sheet-title"></h2>
+      <form method="dialog"><button data-icon="close" data-label="关闭|Close"></button></form>
+    </div>
+    <div class="checker" id="sheet-view">
+      <button id="sheet-zoom" aria-pressed="false" data-label="切换原始尺寸|Toggle actual size"><img alt=""></button>
+    </div>
+    <a class="wide" id="sheet-download" download data-icon="download"><span data-t="下载 WebP|Download WebP"></span></a>
   </dialog>
   <div id="notice" role="status"></div>
   <noscript>Enable JavaScript to preview pets. <a href="https://github.com/hjingsuper/remmini">Download from GitHub</a></noscript>
