@@ -1,20 +1,33 @@
 # RemMini
 
-**一个 macOS 播放器，按需安装不同的 V3 桌宠。** 阅读、写代码、搜索和打盹都有对应动作。新角色共用同一套任务联动和鼠标交互。
+**给 Codex 一张角色图，做一只会跟着你工作的 macOS 桌宠。** Codex 查资料时，桌宠举起放大镜，读代码时翻书，写代码时敲键盘，空闲久了还会打盹。所有角色共用一个播放器。
 
-[打开图鉴](https://hjingsuper.github.io/remmini/) · [一张图制作与投稿](CONTRIBUTING.md) · [English](README.en.md) · [图集](docs/artwork.md) · [开发与测试](docs/development.md)
+[打开图鉴](https://hjingsuper.github.io/remmini/) · [用一张图投稿](#用一张图投稿) · [安装 V3 增强版](#安装-v3-增强版) · [English](README.en.md) · [图集](docs/artwork.md) · [开发与测试](docs/development.md)
 
-| [雷姆](https://hjingsuper.github.io/remmini/#rem-xl) | [小芽](https://hjingsuper.github.io/remmini/#sprout-mini) |
-| --- | --- |
-| ![雷姆挥手](https://hjingsuper.github.io/remmini/pets/rem-xl/wave.gif) | ![小芽挥手](https://hjingsuper.github.io/remmini/pets/sprout-mini/wave.gif) |
+| [雷姆](https://hjingsuper.github.io/remmini/#rem-xl) | [小芽](https://hjingsuper.github.io/remmini/#sprout-mini) | [圣歌医师](https://hjingsuper.github.io/remmini/#hymn-healer) |
+| :---: | :---: | :---: |
+| ![雷姆挥手](https://hjingsuper.github.io/remmini/pets/rem-xl/wave.gif) | ![小芽挥手](https://hjingsuper.github.io/remmini/pets/sprout-mini/wave.gif) | ![圣歌医师挥手](https://hjingsuper.github.io/remmini/pets/hymn-healer/wave.gif) |
 
 ## 用一张图投稿
 
-打开图鉴的「制作与投稿」，点「用 Codex 制作」，附上一张角色参考图。也可以在本仓库的 Codex 对话中输入以下请求。
+**把下面这段话和一张角色图一起发给支持图像生成的 Codex。** 建议选轮廓清晰的全身图。你也可以打开[图鉴](https://hjingsuper.github.io/remmini/)，选择「制作与投稿 → 用 Codex 制作」。
 
-> 用 $remmini-pet 根据这张图创作完整的 V3 增强版桌宠。请生成动作、检查并本地预览，确认署名和分发许可后，帮我从我的 Fork 提交 PR。
+```text
+请用我附的图制作 RemMini V3 增强版桌宠。如果没收到图片，先让我上传。
+克隆 https://github.com/hjingsuper/remmini 或复用已有仓库，
+按 .agents/skills/remmini-pet/SKILL.md 的步骤制作。
+生成 19 组动作（含 8 向跑动）和 16 向视线，检查并修复问题，给我看本地预览。
+如果使用 macOS，请同时验证安装和 Codex 任务联动。
+等我确认效果、署名和公开分发许可，并同意投稿后，再创建或复用我的 GitHub Fork。
+在新分支只提交新宠物的四个文件，向 hjingsuper/remmini:main 发起 PR。
+把 PR 链接发给我，交由维护者审核合并。
+```
 
-需要支持图像生成的 Codex、Node.js 22+ 和 Git。Codex 负责绘制和修正，工具负责组装检查。每只宠物只新增 `pets/<id>/` 中的清单、两张图集和许可。PR 生成审阅图和 GIF，维护者审核合并后，网站自动更新。详见[投稿指南](CONTRIBUTING.md)。也可以[在 GitHub 公开图片请求协助](https://github.com/hjingsuper/remmini/issues/new?template=pet.yml)。
+- **制作**需要 Git、Node.js 22+ 和 npm。Codex 负责绘制和组装动画，你无需手写代码。只想自己用，预览后就可以停下，无需登录 GitHub。
+- **投稿**时登录 GitHub，确认素材允许转换格式、公开展示和下载。PR 只包含清单、两张图集和许可文件，参考图和草稿不提交到仓库。
+- 维护者审核并合并 PR 后，桌宠会**自动上架**，其他人就能从图鉴安装。
+
+[查看圣歌医师的投稿示例](https://github.com/hjingsuper/remmini/pull/1) · [完整投稿指南](CONTRIBUTING.md) · [在 GitHub 公开图片请求协助](https://github.com/hjingsuper/remmini/issues/new?template=pet.yml)
 
 ## 安装 V3 增强版
 
@@ -23,11 +36,24 @@
 - **推荐**。打开任意角色的详情页，点「用 Codex 安装并启动」。首次安装播放器与角色，以后复用同一个播放器。
 - **已装播放器**。点击详情页的「用播放器安装」，在应用内确认。右键「切换宠物」可选择其他已安装角色。
 - **手动安装**。下载 [RemMini.zip](https://github.com/hjingsuper/remmini/releases/download/v3.1.0/RemMini.zip)，解压并将 RemMini.app 移到用户的「应用程序」目录。初次打开显示内置小芽，再通过网页安装喜欢的角色。也可解压下载的 V3 纯素材包，右键「导入本地图集」。
-- **命令行**。使用 Node.js 18+ 和 Git，任选一个命令，或把 ID 换成已上架的其他角色。
+- **命令行**。需要 Node.js 18+ 和 Git。按角色复制一条命令，或将最后的 ID 换成图鉴中的其他角色 ID。
+
+雷姆
 
 ```bash
 npx -y github:hjingsuper/remmini#v3.1.0 add rem-xl
+```
+
+小芽
+
+```bash
 npx -y github:hjingsuper/remmini#v3.1.0 add sprout-mini
+```
+
+圣歌医师
+
+```bash
+npx -y github:hjingsuper/remmini#v3.1.0 add hymn-healer
 ```
 
 脚本校验发行包、签名、可执行文件和角色包。播放器安装在 `~/Applications/RemMini.app`，角色在 `~/Library/Application Support/RemMini/Pets/<id>/`。已有相同素材可重复选择，遇到冲突时保留原文件。应用为本地签名，未通过 Apple 公证，macOS 可能限制首次打开。见[发布说明和校验值](https://github.com/hjingsuper/remmini/releases/tag/v3.1.0)。
