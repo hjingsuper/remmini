@@ -1,14 +1,30 @@
 # RemMini
 
-[English](README.en.md) · [图集格式](docs/artwork.md) · [开发与测试](docs/development.md)
+[在线预览与安装](https://hjingsuper.github.io/remmini/) · [English](README.en.md) · [图集格式](docs/artwork.md) · [开发与测试](docs/development.md)
 
-**一只会跟着 Codex 工作的 macOS 桌宠。** 搜索时举起放大镜，读文件时翻书，写代码时敲键盘。空闲三分钟，它会打个盹。
+**一只会跟着 Codex 工作的 macOS 桌宠。** 试试把鼠标绕着角色转一圈，或者让它翻书、写代码、打个盹。
 
-![小芽的四个动作，依次为搜索、阅读、写代码和打盹](docs/sprout.gif)
+| [雷姆 · 试动作](https://hjingsuper.github.io/remmini/#rem-xl) | [小芽 · 试动作](https://hjingsuper.github.io/remmini/#sprout-mini) |
+| :---: | :---: |
+| [![雷姆挥手](docs/pets/rem-xl/wave.gif)](https://hjingsuper.github.io/remmini/#rem-xl) | [![小芽挥手](docs/pets/sprout-mini/wave.gif)](https://hjingsuper.github.io/remmini/#sprout-mini) |
+| [Codex V2](https://hjingsuper.github.io/remmini/pets/rem-xl/rem-xl.codex-pet.zip) · [RemMini V3](https://hjingsuper.github.io/remmini/pets/rem-xl/rem-xl-v3.zip) | [Codex V2](https://hjingsuper.github.io/remmini/pets/sprout-mini/sprout-mini.codex-pet.zip) · [RemMini V3](https://hjingsuper.github.io/remmini/pets/sprout-mini/sprout-mini-v3.zip) |
 
-RemMini 最初是为我的雷姆桌宠写的。开源版自带用 Swift 绘制的「小芽」，不含雷姆图集。无需账号或素材就能试用，也可以导入自己的角色。
+两只宠物都能在网页试播 **19 组动作、8 向跑动和 16 向视线**。跑动包含在 19 组内。点「16 向视线」后移动鼠标或在预览区滑动，选角度可以定格。网页只播放动画，任务联动由 macOS 播放器完成。
 
-## 先让小芽跑起来
+## 安装到 Codex
+
+打开上方角色页，点「在 Codex 中安装」，在新对话中检查并发送安装请求。也可以复制下方命令，任选一只。需要 Node.js 18+ 和 Git。
+
+```bash
+npx -y github:hjingsuper/remmini add rem-xl
+npx -y github:hjingsuper/remmini add sprout-mini
+```
+
+默认使用 **V2 兼容包**，含 9 组基础动作和 16 向视线。支持 V3 主图的客户端可在命令末尾加 `--codex-v3` 使用八向跑动。实际触发哪些动作取决于客户端。安装器只向 `$CODEX_HOME/pets/<id>` 写入清单和主图，未设置时使用 `~/.codex/pets/<id>`。已有同名目录时停止。手动安装可将 V2 ZIP 里的两个文件解压到同一路径。然后在 Codex 选择宠物，必要时重新打开客户端。
+
+## 使用 RemMini 增强版
+
+**希望宠物跟着真实任务阅读、写代码、搜索和打盹，选 RemMini V3。** 它比 V3 主图多一张 `activities.webp` 扩展图。以下步骤安装独立播放器，和 Codex 自带的宠物分开运行。
 
 需要 macOS 14 或更高版本、Swift 5.9 或更高版本和 Xcode 命令行工具。首次安装工具可运行 `xcode-select --install`。
 
@@ -22,7 +38,9 @@ cd remmini
 
 1. **右键 → 播放演示**。约 17 秒看完挥手、搜索、阅读、打字、检查、跳跃和打盹。
 2. **右键 → 跟随 Codex 任务**。默认关闭。开启后，试着让 Codex 搜索一个函数、读实现，再补一条测试。
-3. **右键 → 导入本地图集**。选择 V3 主图或素材文件夹。选择「使用内置小芽」可随时切回。
+3. **右键 → 导入本地图集**。把上表中的雷姆 V3 包解压到固定目录，选择该文件夹。也可先执行 `npx -y github:hjingsuper/remmini add rem-xl --v3`，再选 `~/RemMini/Pets/rem-xl`。选择「使用内置小芽」可随时切回。
+
+![小芽的工作扩展示例，依次为搜索、阅读、写代码和打盹](docs/sprout.gif)
 
 | 操作 | 反应 |
 | --- | --- |
@@ -51,4 +69,4 @@ cd remmini
 
 ## 许可
 
-[MIT](LICENSE) 适用于本仓库的代码和原创示例。你自行导入的角色素材遵循各自的授权。
+[MIT](LICENSE) 适用于代码和原创小芽。雷姆为非官方同人桌宠，角色及美术单独处理，详见[素材说明](ARTWORK.md)。

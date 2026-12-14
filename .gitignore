@@ -26,3 +26,9 @@ pet.json
 *.log
 .env
 .env.*
+node_modules/
+# Only the two published packs and their previews belong in the gallery.
+!docs/pets/rem-xl/*.zip
+!docs/pets/sprout-mini/*.zip
+!docs/pets/rem-xl/wave.gif
+!docs/pets/sprout-mini/wave.gif

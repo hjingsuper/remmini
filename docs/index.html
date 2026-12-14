@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="试试雷姆和小芽的 16 向视线、8 向跑动和 19 组动作。安装 Codex 桌宠，或下载 RemMini 增强图集。">
+  <title>雷姆 · RemMini</title>
+  <link rel="icon" href="leaf.svg">
+  <link rel="stylesheet" href="site.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header>
+    <nav>
+      <a class="brand" href="./"><img src="leaf.svg" width="48" height="44" alt="">RemMini</a>
+      <div class="segment pets" id="pets">
+        <a href="#rem-xl"><img src="pets/rem-xl/wave.gif" alt=""><span data-t="雷姆|Rem">雷姆</span></a>
+        <a href="#sprout-mini"><img src="pets/sprout-mini/wave.gif" alt=""><span data-t="小芽|Sprout">小芽</span></a>
+      </div>
+      <div class="tools">
+        <a class="github" aria-label="GitHub" href="https://github.com/hjingsuper/remmini">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.15c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.7-1.29-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.77 2.72 1.26 3.38.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.3 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.19 1.2a11 11 0 0 1 5.81 0c2.22-1.51 3.19-1.2 3.19-1.2.64 1.6.24 2.78.12 3.08.75.82 1.2 1.85 1.2 3.12 0 4.46-2.72 5.44-5.31 5.72.42.36.79 1.07.79 2.16v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .6Z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <button id="language" data-t="EN|中文">EN</button>
+        <button id="theme" data-label="切换主题|Toggle theme" data-icon="sun"></button>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section class="preview card" aria-labelledby="name">
+      <div class="byline"><span id="slug">id / rem-xl</span> <span>by hjingsuper</span></div>
+      <h1 id="name">雷姆</h1>
+      <p id="description"></p>
+      <div class="stage" id="stage">
+        <canvas id="character" width="192" height="208" role="img"></canvas>
+        <span id="loading" role="status">…</span>
+        <button id="follow" data-icon="pointer"><span data-t="16 向视线|16-way gaze">16 向视线</span></button>
+        <button class="round" id="play"></button>
+        <span id="pose"></span>
+        <button class="round" id="expand" data-icon="expand" data-label="放大预览|Expand preview"></button>
+      </div>
+      <div class="segment" id="groups"></div>
+      <div id="actions"></div>
+    </section>
+    <aside>
+      <section class="install card" aria-labelledby="install-title">
+        <h2 id="install-title" data-t="安装宠物|Install pet">安装宠物</h2>
+        <div class="segment" id="formats">
+          <button data-version="2">Codex V2</button>
+          <button data-version="3">RemMini V3</button>
+        </div>
+        <a id="install" class="wide primary" data-icon="terminal"><span></span></a>
+        <div id="methods">
+          <button aria-pressed="true">CLI</button><button aria-pressed="false">curl</button>
+        </div>
+        <div class="command">
+          <code id="command" tabindex="0"></code>
+          <button id="copy" data-icon="copy" data-label="复制命令|Copy command"></button>
+        </div>
+        <a class="wide" id="download" download data-icon="download"><span data-t="下载安装包|Download pack">下载安装包</span></a>
+        <dl>
+          <div><dt data-t="格式|Format">格式</dt><dd id="version"></dd></div>
+          <div><dt data-t="图集|Atlas">图集</dt><dd id="size"></dd></div>
+          <div><dt data-t="行数|Rows">行数</dt><dd id="rows"></dd></div>
+          <div><dt data-t="视线|Gaze">视线</dt><dd data-t="16 向|16 directions">16 向</dd></div>
+        </dl>
+        <p id="instructions"></p>
+      </section>
+      <section class="export card" aria-labelledby="export-title">
+        <h2 id="export-title" data-t="导出素材|Export artwork">导出素材</h2>
+        <div>
+          <button id="gif" data-icon="gif"><span data-t="当前 GIF|Current GIF">当前 GIF</span></button>
+          <a id="all" download data-icon="film"><span data-t="全部 GIF|All GIFs">全部 GIF</span></a>
+          <button id="sheet" data-icon="image"><span data-t="图集|Sheet">图集</span></button>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <footer>
+    <a href="https://github.com/hjingsuper/remmini">RemMini</a>
+    <a id="license" href="https://github.com/hjingsuper/remmini/blob/main/ARTWORK.md"></a>
+    <button id="share" data-icon="link"><span data-t="复制分享链接|Copy link">复制分享链接</span></button>
+  </footer>
+  <dialog id="sheets">
+    <h2 data-t="下载图集|Download sheets">下载图集</h2>
+    <button class="wide" data-sheet="base" data-t="V3 主图 · 1536 × 3536|V3 base · 1536 × 3536"></button>
+    <button class="wide" data-sheet="extra" data-t="动作扩展 · 768 × 832|Activities · 768 × 832"></button>
+    <button class="wide" data-sheet="v2" data-t="V2 主图 · 1536 × 2288|V2 base · 1536 × 2288"></button>
+    <form method="dialog"><button data-t="关闭|Close"></button></form>
+  </dialog>
+  <div id="notice" role="status"></div>
+  <noscript>Enable JavaScript to preview pets. <a href="https://github.com/hjingsuper/remmini">Download from GitHub</a></noscript>
+</body>
+</html>

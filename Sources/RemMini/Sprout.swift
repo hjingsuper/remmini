@@ -116,6 +116,9 @@ enum Sprout {
       let dx: CGFloat = run ? sin(heading) : 0
       let back = run && cos(heading) > 0.5
       let gaze = CGFloat(i + (action == .gazeB ? 8 : 0)) * .pi / 8
+      let lookX: CGFloat = action.isGaze ? sin(gaze) : 0
+      let lookY: CGFloat = action.isGaze ? -cos(gaze) : 0
+      let forward: CGFloat = run ? -cos(heading) : 0
       let bounce: CGFloat = run ? [0, 6, 0, 8][phase] : lift
       let bob = (nap ? 11 + lift * 2 : -bounce) - jump
       g.saveGState()
@@ -124,7 +127,7 @@ enum Sprout {
       g.restoreGState()
       for d: CGFloat in [-1, 1] {
         let stride = run ? 13 * step * d : 0
-        let footY = 182 - jump - (run ? max(0, stride) : 0)
+        let footY = 182 - jump - (run ? max(0, stride) : 0) + stride * forward * 0.30
         at(25 * d + stride * dx, footY, run ? d * step * 0.4 : d * jump * 0.02) {
           oval(0, 0, 17, 11, sun)
         }
@@ -138,21 +141,24 @@ enum Sprout {
           line([-18 * dx, 141, -52 * dx, 149, -68 * dx, 141 + swing * 7], 7, mint)
         }
         box(-49, 126, 98, 28, 13, mint)
-        oval(0, 151, 8, 8, sun, 3)
+        if !back { oval(18 * dx + 4 * lookX, 151, 8, 8, sun, 3) }
         let tilt: CGFloat = nap ? 0.15 + 0.035 * swing : (action == .thinking ? -0.075 : 0)
-        at(0, 99, tilt) {
+        at(7 * lookX + 7 * dx, 99 + 6 * lookY, tilt + 0.12 * lookX + 0.14 * dx) {
           g.translateBy(x: 0, y: -99)
-          leaves(0.09 * step + (run ? -dx * 0.22 : 0))
+          leaves(action.isGaze ? 0.22 * lookX : 0.09 * step - dx * 0.22)
           box(-62, 50, 124, 94, 45, cream, 5)
           if back {
-            arc(0, 68, 14, -6, 3)
+            arc(-21 * dx, 68, 14, -6, 3)
+            if abs(dx) > 0.5 { oval(74 * dx, 106, 5, 5, blush, 0) }
             return
           }
-          let eyeX: CGFloat = action.isGaze ? 12 * sin(gaze) : dx * 18
+          let eyeX: CGFloat = action.isGaze ? 17 * lookX : dx * 22
           let eyeY: CGFloat =
-            action.isGaze
-            ? -10 * cos(gaze) : (action == .reading || action == .coding ? 5 : (nap ? 9 : 0))
+            action.isGaze ? 13 * lookY
+            : (action == .reading || action == .coding ? 5 : (nap ? 9 : 6 * forward))
           at(eyeX, eyeY) {
+            let turn = abs(eyeX) / 22
+            g.scaleBy(x: 1 - turn * 0.23, y: 1 - abs(lookY) * 0.08)
             for d: CGFloat in [-1, 1] {
               let x = d * 24
               oval(d * 36, 114, 9, 5, blush, 0)
@@ -162,7 +168,7 @@ enum Sprout {
                 arc(x, 103, 8, -15)
               } else {
                 oval(x, 101, 6.5, 10, ink, 0)
-                oval(x - 1.5, 97, 2.6, 3, white, 0)
+                oval(x - 1.5 + 2 * lookX, 97 + 2 * lookY, 2.6, 3, white, 0)
                 if action == .failed {
                   line([x - 8 * d, 85, x + 5 * d, 89], 3)
                   oval(x, 115 + lift * 4, 3, 5, 0x4FBBEF, 0)

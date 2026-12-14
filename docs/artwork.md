@@ -2,6 +2,12 @@
 
 [中文](../README.md) · [English](../README.en.md)
 
+## 公开下载 · Public packs
+
+打开[雷姆](https://hjingsuper.github.io/remmini/#rem-xl)或[小芽](https://hjingsuper.github.io/remmini/#sprout-mini)的展示页。V2 包包含 `pet.json` 和 1536 × 2288 的主图。RemMini V3 包包含 `pet.json`、1536 × 3536 的主图和 768 × 832 的扩展图。请把增强包解压到固定位置后整目录导入。角色和美术适用[各自的许可](../ARTWORK.md)。
+
+The V2 compatibility pack reuses the V3 cells to fill the nine variable-length loops (6, 8, 8, 4, 5, 8, 6, 6, 6 frames). It keeps the neutral pose in row 1, column 7 and the 16 look directions in rows 10–11. Each GIF archive contains 19 actions plus one clockwise gaze cycle. For RemMini, extract the full V3 pack before import.
+
 ## 做一套自己的桌宠
 
 1. 在仓库根目录执行 `./script/export_example.sh "$HOME/Desktop/Sprout"`。脚本只导出内置示例，并要求目标目录不存在。

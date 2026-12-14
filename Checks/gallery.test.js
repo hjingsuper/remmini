@@ -1,0 +1,64 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { readFileSync, mkdtempSync, rmSync, readdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { tmpdir } from "node:os"
+import { spawnSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
+import { readPet, unpack } from "../docs/pack.js"
+
+const timeline = JSON.parse(readFileSync(new URL("../docs/motions.json", import.meta.url)))
+const cli = fileURLToPath(new URL("../bin/remmini.js", import.meta.url))
+const archive = (id, suffix) => readFileSync(new URL("../docs/pets/" + id + "/" + id + suffix, import.meta.url))
+
+for (const id of ["rem-xl", "sprout-mini"]) {
+  test(id + " has 19 animations and a 16-way gaze, with matching GIFs", () => {
+    const gifs = unpack(archive(id, "-gifs.zip"))
+    const rows = new Set()
+    assert.equal(gifs.size, 20)
+    for (const [name, [row, ...times]] of Object.entries(timeline)) {
+      rows.add(row)
+      assert.equal(times.length, name === "gaze" ? 16 : 4)
+      assert.ok(times.every(ms => Number.isInteger(ms) && ms > 0))
+      const gif = gifs.get(name + ".gif")
+      assert.equal(gif.toString("ascii", 0, 3), "GIF")
+      assert.equal(gif.readUInt16LE(6), 192)
+      assert.equal(gif.readUInt16LE(8), 208)
+    }
+    assert.equal(rows.size, 20)
+    assert.equal(timeline.gaze[0], 9)
+  })
+
+  test(id + " installs both Codex formats and the enhanced pack in isolation", t => {
+    const home = mkdtempSync(join(tmpdir(), "RemMini-test-"))
+    t.after(() => rmSync(home, { recursive: true }))
+    const run = (slug, folder, ...args) => spawnSync(process.execPath, [cli, "add", slug, ...args], {
+      encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, folder) }
+    })
+    for (const [folder, flag] of [["v2", ""], ["v3", "--codex-v3"], ["desktop", "--v3"]]) {
+      const files = readPet(archive(id, flag ? "-v3.zip" : ".codex-pet.zip"), id, flag ? 3 : 2)
+      const args = flag ? [flag] : []
+      const result = run(id, folder, ...args)
+      assert.equal(result.status, 0, result.stderr)
+      const dest = folder === "desktop" ? join(home, "RemMini", "Pets", id) : join(home, folder, "pets", id)
+      if (folder !== "desktop") files.delete("activities.webp")
+      assert.deepEqual(readdirSync(dest).sort(), [...files.keys()].sort())
+      for (const [name, bytes] of files) assert.deepEqual(readFileSync(join(dest, name)), bytes)
+      const marker = join(dest, "pet.json")
+      writeFileSync(marker, "keep")
+      assert.equal(run(id, folder, ...args).status, 1)
+      assert.equal(readFileSync(marker, "utf8"), "keep")
+    }
+    assert.equal(run("../unexpected", "invalid").status, 1)
+    assert.equal(run(id, "invalid", "--unknown").status, 1)
+  })
+}
+
+test("reject corrupt, truncated, wrong-pet or wrong-version archives", () => {
+  const bytes = archive("rem-xl", ".codex-pet.zip")
+  assert.throws(() => readPet(bytes, "sprout-mini", 2))
+  assert.throws(() => readPet(bytes, "rem-xl", 3))
+  assert.throws(() => unpack(bytes.subarray(0, -1)))
+  bytes[64] ^= 1
+  assert.throws(() => unpack(bytes))
+})

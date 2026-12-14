@@ -42,6 +42,12 @@ The current diagnostic directory is recorded in `dist/.rem-session`. During a wa
 
 In `health.jsonl`, `requested` is the task action, `target` includes local interactions and `row` and `column` identify the last painted tile, indexed from zero. `ordered` tracks the window's presence and `visible` also checks occlusion. A lock screen can cover a window that is still drawing. Logs contain timestamps, process IDs, counts, action indices, settings and flags. They omit chat text, commands and file contents.
 
+## 展示与安装 · Gallery and installer
+
+The static site in `docs/` runs without a JavaScript build step. Run `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` from the project root and open [the local gallery](http://127.0.0.1:8000/). Run `npm test` with Node.js 18+ to check the stored packages, GIFs, CLI and overwrite protection in temporary directories. No npm dependencies are needed.
+
+Run `./script/build_gallery.sh` on macOS with the WebP command line tools installed to rebuild Sprout, GIFs, motion timings and V2 compatibility packs. The script reads the published Rem V3 sheets from the existing ZIP. It does not search local pet directories. The website reads the same V3 archive that visitors download. Its timing data comes from `Motion.swift`. Keep the ZIP files flat and uncompressed so `docs/pack.js` can read and verify the entries. Review [artwork terms](../ARTWORK.md) before distributing assets.
+
 ## 提交之前 · Before contributing
 
 Use a clean checkout to test the default build. Keep personal sprites, paths, task data, signed builds and runtime logs out of commits. Bug reports can use the built-in Sprout and a short sequence of reproducible steps.

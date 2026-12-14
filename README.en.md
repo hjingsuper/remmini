@@ -1,14 +1,30 @@
 # RemMini
 
-[简体中文](README.md) · [Sprite layout](docs/artwork.md) · [Development](docs/development.md)
+[Live gallery & downloads](https://hjingsuper.github.io/remmini/) · [简体中文](README.md) · [Sprite layout](docs/artwork.md) · [Development](docs/development.md)
 
 **A tiny macOS companion that follows your Codex tasks.** When Codex searches, Sprout pulls out a magnifying glass. When it reads a file, Sprout opens a book. After three quiet minutes, Sprout nods off.
 
-![Sprout searching, reading, typing and napping](docs/sprout.gif)
+| [Try Rem](https://hjingsuper.github.io/remmini/#rem-xl) | [Try Sprout](https://hjingsuper.github.io/remmini/#sprout-mini) |
+| :---: | :---: |
+| [![Rem waving](docs/pets/rem-xl/wave.gif)](https://hjingsuper.github.io/remmini/#rem-xl) | [![Sprout waving](docs/pets/sprout-mini/wave.gif)](https://hjingsuper.github.io/remmini/#sprout-mini) |
+| [Codex V2](https://hjingsuper.github.io/remmini/pets/rem-xl/rem-xl.codex-pet.zip) · [RemMini V3](https://hjingsuper.github.io/remmini/pets/rem-xl/rem-xl-v3.zip) | [Codex V2](https://hjingsuper.github.io/remmini/pets/sprout-mini/sprout-mini.codex-pet.zip) · [RemMini V3](https://hjingsuper.github.io/remmini/pets/sprout-mini/sprout-mini-v3.zip) |
 
-RemMini started as a personal desktop pet. This edition ships with Sprout, an original character drawn in Swift. The private Rem artwork is excluded. You can try Sprout offline or import your own sprites.
+Both pets have **19 animations including eight running directions**, plus **16 gaze angles**. Select the gaze control and move your mouse or swipe inside the preview. Choose an angle to hold it. The website previews the art. The macOS app handles task tracking.
 
-## Get started
+## Install in Codex
+
+Use the gallery’s **Install in Codex** button, review and send the request in a new chat, or run either command with Node.js 18+ and Git.
+
+```bash
+npx -y github:hjingsuper/remmini add rem-xl
+npx -y github:hjingsuper/remmini add sprout-mini
+```
+
+V2 has nine basic animations and 16 looks. Add `--codex-v3` for eight-way running on clients supporting V3. Actual triggers depend on your client. The installer places only the manifest and base sheet in `$CODEX_HOME/pets/<id>` (default `~/.codex/pets/<id>`). It refuses to replace an existing directory. For manual installation, unzip the two V2 files into that directory. Select your pet in Codex and restart the client if needed.
+
+## Run RemMini on macOS
+
+For reading, coding, searching and napping, use the independent macOS player with the RemMini V3 pack. It includes the activity sheet in addition to the V3 base.
 
 Requires macOS 14+, Swift 5.9+ and Xcode Command Line Tools. Run `xcode-select --install` if you need the tools.
 
@@ -22,7 +38,9 @@ The script builds, checks and launches the app. Next time, open `dist/RemMini.ap
 
 - **Play demo** runs a 17-second tour with seven actions. No Codex account needed.
 - **Follow Codex tasks** enables local task tracking. It is off by default. Try asking Codex to find a function, read it and add a test.
-- **Import local artwork** accepts a V3 sprite sheet or a folder. Select **Use built-in Sprout** to switch back.
+- **Import local artwork** accepts an extracted V3 folder. Unzip Rem's V3 pack somewhere permanent or run `npx -y github:hjingsuper/remmini add rem-xl --v3` and select `~/RemMini/Pets/rem-xl`. Select **Use built-in Sprout** to switch back.
+
+![Sprout searching, reading, typing and napping](docs/sprout.gif)
 
 | Trigger | Behavior |
 | --- | --- |
@@ -51,4 +69,4 @@ The base sheet provides expressions, movement and gaze. The optional activity sh
 
 ## License
 
-The [MIT license](LICENSE) covers this code and its original example. Artwork you import retains its own licensing terms.
+The [MIT license](LICENSE) covers the code and the original Sprout character. The Rem character and fan artwork are excluded. See [artwork terms](ARTWORK.md).
