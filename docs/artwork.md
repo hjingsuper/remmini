@@ -4,9 +4,9 @@
 
 ## 公开下载 · Public packs
 
-打开[雷姆](https://hjingsuper.github.io/remmini/#rem-xl)或[小芽](https://hjingsuper.github.io/remmini/#sprout-mini)的展示页。V2 包包含 `pet.json` 和 1536 × 2288 的主图。RemMini V3 包包含 `pet.json`、1536 × 3536 的主图和 768 × 832 的扩展图。请把增强包解压到固定位置后整目录导入。角色和美术适用[各自的许可](../ARTWORK.md)。
+打开[雷姆](https://hjingsuper.github.io/remmini/#rem-xl)或[小芽](https://hjingsuper.github.io/remmini/#sprout-mini)的展示页。V2 包包含 `pet.json` 和 1536 × 2288 的主图。RemMini V3 包包含 `pet.json`、1536 × 3536 的主图和 768 × 832 的扩展图。网页默认下载的 macOS 应用已带有播放器和两张图，无需导入。只需要素材时，选择「导出素材 → 图集 → V3 纯素材包」。角色和美术适用[各自的许可](../ARTWORK.md)。
 
-The V2 compatibility pack reuses the V3 cells to fill the nine variable-length loops (6, 8, 8, 4, 5, 8, 6, 6, 6 frames). It keeps the neutral pose in row 1, column 7 and the 16 look directions in rows 10–11. Each GIF archive contains 19 actions plus one clockwise gaze cycle. For RemMini, extract the full V3 pack before import.
+The V2 compatibility pack reuses the V3 cells to fill the nine variable-length loops (6, 8, 8, 4, 5, 8, 6, 6, 6 frames). It keeps the neutral pose in row 1, column 7 and the 16 look directions in rows 10–11. Each GIF archive contains 19 actions plus one clockwise gaze cycle. The macOS app already includes both V3 sheets. Choose **Export artwork → Sheet** to download them separately.
 
 ## 做一套自己的桌宠
 
@@ -14,11 +14,11 @@ The V2 compatibility pack reuses the V3 cells to fill the nine variable-length l
 2. 用自己的角色替换图片里的对应格子。每个格子宽 192 像素、高 208 像素，背景透明。各帧中的脚底基线尽量对齐。
 3. 右键点击桌宠，选择「导入本地图集…」。可以选主图、含主图的文件夹，或带有以下资源布局的旧版 RemMini.app。修改磁盘文件后，重新选择即可刷新。
 
-导入不会改写应用包。只保存所选路径并在启动时重新读取。导入失败会保留当前角色。重启时找不到原文件，会先显示小芽。选「使用内置小芽」会清除记住的路径。
+导入不会改写应用包。只保存所选路径并在启动时重新读取。导入失败会保留当前角色。重启时找不到原文件，会切回随应用提供的角色。选择随附角色会清除记住的路径。
 
 ## Import a local pack
 
-Export a template with the command above, replace the tiles, then right-click the pet and choose **Import local artwork…**. Choose the main sheet, a folder or an older RemMini app bundle with the layout below. Select it again to reload edits. The app saves a path and reads only the images. A failed import leaves the current character in place. Missing artwork on launch falls back to Sprout.
+Export a template with the command above, replace the tiles, then right-click the pet and choose **Import local artwork…**. Choose the main sheet, a folder or an older RemMini app bundle with the layout below. Select it again to reload edits. The app saves a path and reads only the images. A failed import leaves the current character in place. Missing artwork on launch falls back to the bundled pet.
 
 ```text
 Sprout/

@@ -43,7 +43,7 @@ document.querySelectorAll("[data-icon]").forEach(el => icon(el, el.dataset.icon)
 const stage = $("stage")
 const canvas = $("character")
 const ctx = canvas.getContext("2d")
-let id, art, motions, group = 0, selected = "idle", version = 2, curl = false, lang = 0
+let id, art, motions, group = 0, selected = "idle", version = 3, curl = false, lang = 0
 let paused = matchMedia("(prefers-reduced-motion: reduce)").matches
 let following = false, angle = null, timer, frame = 0, noticeTimer
 const t = pair => pair.split("|")[lang]
@@ -217,38 +217,47 @@ stage.onpointerleave = () => {
 }
 stage.ondblclick = e => { if (!e.target.closest("button")) choose(0, "jump") }
 
+const tag = "v3.0.0"
+const releases = "https://github.com/hjingsuper/remmini/releases/download/" + tag + "/"
 function downloads() {
   const enhanced = version === 3
-  const zip = path(id, enhanced ? "-v3.zip" : ".codex-pet.zip")
-  $("download").href = zip
+  const zip = path(id, ".codex-pet.zip")
+  const app = id === "rem-xl" ? "RemMini-Rem.zip" : "RemMini-Sprout.zip"
+  $("download").href = enhanced ? releases + app : zip
+  $("download").querySelector("span").textContent = enhanced
+    ? t("下载 macOS 应用|Download Mac app") : t("下载 V2 图集|Download V2 artwork")
+  $("release").hidden = !enhanced
+  $("artPack").href = path(id, "-v3.zip")
   $("all").href = path(id, "-gifs.zip")
-  $("version").textContent = enhanced ? "V3 +" : "V2"
+  $("version").textContent = enhanced ? t("V3 增强版|V3 Enhanced") : "V2"
   $("size").textContent = enhanced ? "1536 × 3536" : "1536 × 2288"
   $("rows").textContent = enhanced ? t("17 + 4 扩展|17 + 4 extra") : "11"
   document.querySelectorAll("#formats button").forEach(el => active(el, Number(el.dataset.version) === version))
   document.querySelectorAll("#methods button").forEach((el, i) => active(el, i === Number(curl)))
-  const cli = "npx -y github:hjingsuper/remmini add " + id + (enhanced ? " --v3" : "")
-  const base = enhanced ? "$HOME/RemMini/Pets" : "$" + "{CODEX_HOME:-$HOME/.codex}/pets"
-  const shell = 'base="' + base + '" && dest="$base/' + id +
-    '" && tmp=$(mktemp) && curl -fsSL https://hjingsuper.github.io/remmini/' + zip +
-    ' -o "$tmp" && mkdir -p "$base" && mkdir "$dest" && unzip -n "$tmp" -d "$dest" && unlink "$tmp"'
-  $("command").textContent = curl ? shell : cli
-  const hint = enhanced
-    ? "请用以下命令安装 RemMini V3 素材，保留已有文件。告诉我如何在 macOS RemMini 中导入，若未安装播放器请说明构建步骤。|Use this command to install RemMini V3 artwork without replacing files. Explain how to import it and build the macOS player if needed."
-    : "请用以下命令安装 Codex 本地宠物，保留已有文件。完成后告诉我如何选择它。|Use this command to install the local Codex pet without replacing existing files. Tell me how to select it."
-  $("install").href = "codex://new?prompt=" + encodeURIComponent(t(hint) + "\n" + cli)
-  $("install").querySelector("span").textContent = enhanced
-    ? t("让 Codex 安装图集|Install art via Codex") : t("在 Codex 中安装|Install in Codex")
-  const help = $("instructions")
-  help.textContent = enhanced
-    ? t("8 向跑动，含阅读、写代码、搜索和打盹。解压后，右键 RemMini 选择「导入本地图集」。|8-way running plus read, code, search and nap. Unzip, then right-click RemMini → Import local artwork.") + " "
-    : t("含 9 组基础动作。阅读、写代码、搜索和打盹需用 RemMini V3。|9 basic actions. Read, code, search and nap require RemMini V3.")
-  if (enhanced) {
-    const link = document.createElement("a")
-    link.href = "https://github.com/hjingsuper/remmini" + (lang ? "/blob/main/README.en.md" : "#readme")
-    link.textContent = t("安装 macOS 播放器|Get the Mac player")
-    help.append(link)
+  const cli = "npx -y github:hjingsuper/remmini#" + tag + " add " + id + (enhanced ? "" : " --codex-v2")
+  const shell = enhanced
+    ? 'tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/hjingsuper/remmini/' + tag +
+      '/docs/install.sh -o "$tmp" && /bin/bash "$tmp" ' + id + ' && unlink "$tmp"'
+    : 'base="$' + '{CODEX_HOME:-$HOME/.codex}/pets" && dest="$base/' + id +
+      '" && tmp=$(mktemp) && curl -fsSL https://hjingsuper.github.io/remmini/' + zip +
+      ' -o "$tmp" && mkdir -p "$base" && mkdir "$dest" && unzip -n "$tmp" -d "$dest" && unlink "$tmp"'
+  const command = curl ? shell : cli
+  $("command").textContent = command
+  if (!curl) {
+    const split = cli.indexOf("add ")
+    const args = document.createElement("span")
+    args.textContent = cli.slice(split)
+    $("command").replaceChildren(cli.slice(0, split), args)
   }
+  const hint = enhanced
+    ? "请在 macOS 14 或更新版本上安装并启动 RemMini V3 增强版。应用内置角色和工作动作，首次运行默认只读跟随本机 Codex 任务。请保留已有文件和设置，确认播放器启动。|Install and start RemMini V3 Enhanced on macOS 14 or newer. It includes the character and work animations and follows local Codex tasks read-only by default. Preserve existing files and settings and check that the player starts."
+    : "请安装 Codex V2 兼容图集，保留已有文件。这个版本不含独立播放器。|Install the Codex V2 artwork only. Preserve existing files."
+  $("install").href = "codex://new?prompt=" + encodeURIComponent(t(hint) + "\n" + command)
+  $("install").querySelector("span").textContent = enhanced
+    ? t("用 Codex 安装并启动|Install & start via Codex") : t("在 Codex 中安装 V2|Install V2 in Codex")
+  $("instructions").textContent = enhanced
+    ? t("macOS 14+ · 内置 19 组动作。首次启动默认只读跟随本机 Codex 任务，可右键关闭。|macOS 14+ · 19 animations. Follows local Codex tasks read-only at first launch. Right-click to turn it off.")
+    : t("仅安装 Codex 基础图集，含 9 组动作。阅读、写代码、搜索和打盹需使用 V3 增强版。|Codex artwork only, with 9 animations. Choose V3 Enhanced to read, code, search and nap.")
 }
 for (const el of $("formats").children) el.onclick = () => {
   version = Number(el.dataset.version)

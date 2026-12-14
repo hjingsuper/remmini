@@ -166,6 +166,7 @@ h2 { font-size: clamp(28px,2.45vw,38px); line-height: 1.15; letter-spacing: -.01
 #methods [aria-pressed=true] { border-color: var(--ink); color: var(--ink) }
 .command { background: var(--soft); padding: 0 4px 0 16px; border-radius: 13px; display: flex; align-items: center; gap: 5px; min-height: clamp(48px,3.4vw,52px) }
 code { flex: 1; padding: .7em 0; font: 500 clamp(13px,.92vw,14px)/1.48 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; max-height: 9em; overflow: auto; user-select: all }
+#command span { white-space: nowrap }
 #copy { width: 44px; height: 44px; font-size: 18px; border-radius: 10px }
 dl { display: grid; grid-template-columns: .91fr 1.09fr; margin-top: clamp(16px,1.37vw,21px); border-radius: 16px; border: 1px solid var(--line); overflow: hidden }
 dl div { padding: clamp(10px,.83vw,13px) clamp(14px,1.58vw,24px) }
@@ -174,7 +175,8 @@ dl div:nth-child(n+3) { border-top: 1px solid var(--line) }
 dt { color: var(--muted); font-size: clamp(14px,1.1vw,17px); margin-bottom: .18em }
 dd { font-weight: 725; font-size: clamp(17px,1.57vw,24px); white-space: nowrap }
 #instructions { color: var(--muted); margin: .9em 2px 0; font-size: clamp(13px,.94vw,14px); line-height: 1.55; overflow-wrap: anywhere }
-#instructions a { display: inline; text-decoration: underline; text-underline-offset: 3px }
+#release { display: flex; justify-content: center; font-size: 14px; margin: 12px 0 -6px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px }
+#release[hidden] { display: none }
 .export div { display: flex; gap: 10px }
 .export a, .export button { font-size: clamp(15px,1.25vw,19px); gap: .52em }
 .export svg { width: 1.4em; height: 1.4em }
@@ -240,6 +242,7 @@ dialog form { text-align: center; padding-top: 24px }
   #actions[data-group="3"] { font-size: 13px }
   #actions[data-group="3"] button { height: 50px }
   #groups { font-size: 15px }
+  #formats { font-size: 15px }
   .export a, .export button { font-size: 14px }
   .export svg { width: 1.2em }
   .segment { border-radius: 14px }

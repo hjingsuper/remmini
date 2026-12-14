@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { readFileSync, mkdtempSync, rmSync, readdirSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, mkdtempSync, rmSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import { spawnSync } from "node:child_process"
@@ -29,19 +29,37 @@ for (const id of ["rem-xl", "sprout-mini"]) {
     assert.equal(timeline.gaze[0], 9)
   })
 
-  test(id + " installs both Codex formats and the enhanced pack in isolation", t => {
+  test(id + " uses the full player by default and never silently downgrades", t => {
+    const home = mkdtempSync(join(tmpdir(), "RemMini-test-"))
+    t.after(() => rmSync(home, { recursive: true }))
+    const bad = join(home, "wrong.zip")
+    writeFileSync(bad, "unverified data")
+    for (const flags of [[], ["--v3"]]) {
+      const result = spawnSync(process.execPath, [cli, "add", id, ...flags], {
+        encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home,
+          CODEX_HOME: join(home, "codex"), REMMINI_ARCHIVE: bad }
+      })
+      assert.equal(result.status, 1)
+      assert.match(result.stderr, /SHA-256 mismatch|macOS 14/)
+      assert.ok(!existsSync(join(home, "codex")))
+      assert.ok(!existsSync(join(home, "RemMini")))
+      if (existsSync(join(home, "Applications"))) assert.deepEqual(readdirSync(join(home, "Applications")), [])
+    }
+  })
+
+  test(id + " installs native artwork only with an explicit Codex flag", t => {
     const home = mkdtempSync(join(tmpdir(), "RemMini-test-"))
     t.after(() => rmSync(home, { recursive: true }))
     const run = (slug, folder, ...args) => spawnSync(process.execPath, [cli, "add", slug, ...args], {
       encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, folder) }
     })
-    for (const [folder, flag] of [["v2", ""], ["v3", "--codex-v3"], ["desktop", "--v3"]]) {
-      const files = readPet(archive(id, flag ? "-v3.zip" : ".codex-pet.zip"), id, flag ? 3 : 2)
-      const args = flag ? [flag] : []
+    for (const [folder, version] of [["v2", 2], ["v3", 3]]) {
+      const files = readPet(archive(id, version === 3 ? "-v3.zip" : ".codex-pet.zip"), id, version)
+      const args = ["--codex-" + folder]
       const result = run(id, folder, ...args)
       assert.equal(result.status, 0, result.stderr)
-      const dest = folder === "desktop" ? join(home, "RemMini", "Pets", id) : join(home, folder, "pets", id)
-      if (folder !== "desktop") files.delete("activities.webp")
+      const dest = join(home, folder, "pets", id)
+      files.delete("activities.webp")
       assert.deepEqual(readdirSync(dest).sort(), [...files.keys()].sort())
       for (const [name, bytes] of files) assert.deepEqual(readFileSync(join(dest, name)), bytes)
       const marker = join(dest, "pet.json")

@@ -6,8 +6,8 @@
   <meta name="description" content="试试雷姆和小芽的 16 向视线、8 向跑动和 19 组动作。安装 Codex 桌宠，或下载 RemMini 增强图集。">
   <title>雷姆 · RemMini</title>
   <link rel="icon" href="leaf.svg">
-  <link rel="stylesheet" href="site.css">
-  <script type="module" src="site.js"></script>
+  <link rel="stylesheet" href="site.css?v=3.0.0">
+  <script type="module" src="site.js?v=3.0.0"></script>
 </head>
 <body>
   <header>
@@ -47,9 +47,10 @@
       <section class="install card" aria-labelledby="install-title">
         <h2 id="install-title" data-t="安装宠物|Install pet">安装宠物</h2>
         <div class="segment" id="formats">
-          <button data-version="2">Codex V2</button>
-          <button data-version="3">RemMini V3</button>
+          <button data-version="3" aria-pressed="true" data-t="V3 增强版|V3 Enhanced">V3 增强版</button>
+          <button data-version="2" aria-pressed="false" data-t="V2 兼容版|V2 Legacy">V2 兼容版</button>
         </div>
+        <p id="instructions"></p>
         <a id="install" class="wide primary" data-icon="terminal"><span></span></a>
         <div id="methods">
           <button aria-pressed="true">CLI</button><button aria-pressed="false">curl</button>
@@ -58,14 +59,14 @@
           <code id="command" tabindex="0"></code>
           <button id="copy" data-icon="copy" data-label="复制命令|Copy command"></button>
         </div>
-        <a class="wide" id="download" download data-icon="download"><span data-t="下载安装包|Download pack">下载安装包</span></a>
+        <a class="wide" id="download" download data-icon="download"><span>下载 macOS 应用</span></a>
         <dl>
           <div><dt data-t="格式|Format">格式</dt><dd id="version"></dd></div>
           <div><dt data-t="图集|Atlas">图集</dt><dd id="size"></dd></div>
           <div><dt data-t="行数|Rows">行数</dt><dd id="rows"></dd></div>
           <div><dt data-t="视线|Gaze">视线</dt><dd data-t="16 向|16 directions">16 向</dd></div>
         </dl>
-        <p id="instructions"></p>
+        <a id="release" href="https://github.com/hjingsuper/remmini/releases/tag/v3.0.0" data-t="未获 Apple 公证 · 查看安装说明和校验值|Not notarized · Installation notes &amp; checksums">未获 Apple 公证 · 查看安装说明和校验值</a>
       </section>
       <section class="export card" aria-labelledby="export-title">
         <h2 id="export-title" data-t="导出素材|Export artwork">导出素材</h2>
@@ -84,6 +85,7 @@
   </footer>
   <dialog id="sheets">
     <h2 data-t="下载图集|Download sheets">下载图集</h2>
+    <a class="wide" id="artPack" download data-t="V3 纯素材包 · ZIP|V3 artwork only · ZIP"></a>
     <button class="wide" data-sheet="base" data-t="V3 主图 · 1536 × 3536|V3 base · 1536 × 3536"></button>
     <button class="wide" data-sheet="extra" data-t="动作扩展 · 768 × 832|Activities · 768 × 832"></button>
     <button class="wide" data-sheet="v2" data-t="V2 主图 · 1536 × 2288|V2 base · 1536 × 2288"></button>

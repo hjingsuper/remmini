@@ -100,7 +100,9 @@ final class Probe {
       handle = try? FileHandle(forWritingTo: file)
     }
   }
-  func sample(_ now: Double, view: SpriteView, activity: Activity, errors: Int, linked: Bool) {
+  func sample(
+    _ now: Double, view: SpriteView, activity: Activity, errors: Int, linked: Bool, bundled: Bool
+  ) {
     guard let handle, let pose = view.painted else { return }
     if origin == nil {
       origin = now
@@ -120,6 +122,9 @@ final class Probe {
       "reduced": NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
       "manual": view.playback.isManual, "drag": view.isDragging, "napAfter": view.playback.napDelay,
       "linked": linked, "demo": view.playback.playingDemo,
+      "hasActivities": view.artwork?.hasActivities == true,
+      "bundled": bundled,
+      "pet": Bundle.main.object(forInfoDictionaryKey: "RemMiniPet") as? String ?? "development",
       "row": pose.row.rawValue, "column": pose.col, "draws": view.frames,
     ]
     if let data = try? JSONSerialization.data(withJSONObject: record, options: [.sortedKeys]) {
@@ -155,11 +160,21 @@ final class Controller: NSObject, NSApplicationDelegate {
   private var previousTracking = false
   private var generation = 0
   private var missingPack = false
+  private let packagedPet = Bundle.main.object(forInfoDictionaryKey: "RemMiniPet") as? String
+  private var packagedArtwork: URL? {
+    guard let pet = packagedPet, ["rem-xl", "sprout-mini"].contains(pet) else { return nil }
+    return Bundle.main.resourceURL?.appendingPathComponent(pet, isDirectory: true)
+  }
+  private var usingPackage = false
   private func loadPack(_ url: URL?) throws {
     let newArt = try url.map { try Artwork(source: $0) } ?? Artwork()
+    if url != nil && url == packagedArtwork && !newArt.hasActivities {
+      throw ArtworkError("The bundled activity sheet is missing.")
+    }
     sprite.artwork = newArt
     sprite.needsDisplay = true
     custom = url != nil
+    usingPackage = custom && url == packagedArtwork
     missingPack = false
   }
   private func choosePack() {
@@ -174,6 +189,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     do {
       try loadPack(url)
       prefs.set(url.path, forKey: "artworkPath")
+      prefs.removeObject(forKey: "useSprout")
     } catch {
       let alert = NSAlert()
       alert.messageText = ui(
@@ -184,7 +200,7 @@ final class Controller: NSObject, NSApplicationDelegate {
   }
   func applicationDidFinishLaunching(_ notification: Notification) {
     let others = NSRunningApplication.runningApplications(
-      withBundleIdentifier: "local.remmini.taskplayer"
+      withBundleIdentifier: Bundle.main.bundleIdentifier ?? "local.remmini.taskplayer"
     ).filter {
       $0.processIdentifier != ProcessInfo.processInfo.processIdentifier && !$0.isTerminated
     }
@@ -192,13 +208,18 @@ final class Controller: NSObject, NSApplicationDelegate {
       NSApp.terminate(nil)
       return
     }
+    // Resolve bundled sheets on every launch. Moving the app must not break its artwork.
+    prefs.register(defaults: [
+      "width": 96, "follow": true, "hover": true, "nap": 180, "followCodex": packagedPet != nil,
+    ])
+    let imported = prefs.string(forKey: "artworkPath").map { URL(fileURLWithPath: $0) }
+    let fallback = prefs.bool(forKey: "useSprout") ? nil : packagedArtwork
     do {
-      try loadPack(prefs.string(forKey: "artworkPath").map { URL(fileURLWithPath: $0) })
+      try loadPack(imported ?? fallback)
     } catch {
-      sprite.artwork = Artwork()
+      if imported == nil || (try? loadPack(fallback)) == nil { try? loadPack(nil) }
       missingPack = true
     }
-    prefs.register(defaults: ["width": 96, "follow": true, "hover": true, "nap": 180])
     let size = prefs.integer(forKey: "width")
     if [80, 96, 128, 160].contains(size) { width = CGFloat(size) }
     guard let screen = NSScreen.main?.visibleFrame else {
@@ -283,7 +304,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     if missingPack || sprite.artwork?.hasActivities == false {
       let hint =
         missingPack
-        ? ui("找不到图集，已显示小芽", "Artwork unavailable. Showing Sprout.")
+        ? ui("图集不可用，已切回内置角色", "Artwork unavailable. Using the bundled pet.")
         : ui("仅主图集，工作时显示思考", "Base sheet only. Tasks use Thinking.")
       menu.addItem(withTitle: hint, action: nil, keyEquivalent: "").isEnabled = false
     }
@@ -291,7 +312,13 @@ final class Controller: NSObject, NSApplicationDelegate {
     entry(menu, ui("跟随 Codex 任务", "Follow Codex tasks"), 53, tracking)
     menu.items.last?.isEnabled = !probe.observing
     entry(menu, ui("导入本地图集…", "Import local artwork…"), 54)
-    entry(menu, ui("使用内置小芽", "Use built-in Sprout"), 55, !custom)
+    if packagedPet != nil {
+      let character = packagedPet == "rem-xl" ? ui("雷姆", "Rem") : ui("小芽", "Sprout")
+      entry(menu, ui("使用随附的", "Use bundled ") + character, 56, usingPackage)
+    }
+    if packagedPet != "sprout-mini" {
+      entry(menu, ui("使用内置小芽", "Use built-in Sprout"), 55, !custom)
+    }
     menu.addItem(.separator())
     entry(menu, Motion.wave.label, Motion.wave.rawValue)
     entry(menu, Motion.jump.label, Motion.jump.rawValue)
@@ -328,7 +355,16 @@ final class Controller: NSObject, NSApplicationDelegate {
     case 54: choosePack()
     case 55:
       prefs.removeObject(forKey: "artworkPath")
+      prefs.set(true, forKey: "useSprout")
       try? loadPack(nil)
+    case 56:
+      do {
+        try loadPack(packagedArtwork)
+        prefs.removeObject(forKey: "artworkPath")
+        prefs.removeObject(forKey: "useSprout")
+      } catch {
+        NSAlert(error: error).runModal()
+      }
     case 50:
       prefs.set(!sprite.playback.follow, forKey: "follow")
       preferences()
@@ -398,7 +434,8 @@ final class Controller: NSObject, NSApplicationDelegate {
       sprite.pose = pose
       sprite.needsDisplay = true
     }
-    probe.sample(t, view: sprite, activity: activity, errors: errors, linked: linked)
+    probe.sample(
+      t, view: sprite, activity: activity, errors: errors, linked: linked, bundled: usingPackage)
   }
 }
 let app = NSApplication.shared

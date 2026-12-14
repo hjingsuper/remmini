@@ -2,7 +2,7 @@
 
 [中文](../README.md) · [English](../README.en.md)
 
-RemMini is a Swift Package Manager executable using AppKit, Core Graphics, Image I/O and SQLite. There are no external package dependencies. The packaging script creates a local ad-hoc signed accessory app. The app is built for the architecture of the Mac running the build.
+RemMini is a Swift Package Manager executable using AppKit, Core Graphics, Image I/O and SQLite. There are no external package dependencies. Development builds target the current Mac. The release apps target arm64 and x86_64, bundle the selected V3 artwork and use independent preference domains.
 
 ## 常用命令 · Commands
 
@@ -12,6 +12,7 @@ Run these from the repository root.
 | --- | --- |
 | `./script/build_and_run.sh` | Build, run offline checks, sign and launch `dist/RemMini.app` |
 | `./script/build_and_run.sh --build` | Build and check without launching |
+| `./script/build_and_run.sh --package` | Build both universal macOS 14+ apps, check the bundled artwork and signatures, then write ZIPs and SHA256SUMS under `dist/` |
 | `./script/check_player.sh` | Test the built-in example and playback using a temporary database |
 | `./script/check_player.sh /path/to/pack` | Also validate a local image or folder |
 | `./script/check_player.sh --live` | Also read the current user's Codex databases |
@@ -30,7 +31,7 @@ Run these from the repository root.
 
 ## 诊断 · Diagnostics
 
-普通启动不写动作日志。只有显式选择诊断参数才会记录下列计数。任务跟随默认关闭，右键打开后会读取本机 Codex 状态。下表中的两种任务监控模式会在采样期间临时启用读取。
+普通启动不写动作日志。应用首次运行默认只读跟随本机 Codex 任务，右键关闭后会保留选择。只有显式选择诊断参数才会记录下列计数。验证默认开关请使用 `--verify`，下表中的两种任务监控模式会在采样期间临时启用读取。
 
 | Launch flag | Sampling behavior |
 | --- | --- |
@@ -43,6 +44,10 @@ The current diagnostic directory is recorded in `dist/.rem-session`. During a wa
 In `health.jsonl`, `requested` is the task action, `target` includes local interactions and `row` and `column` identify the last painted tile, indexed from zero. `ordered` tracks the window's presence and `visible` also checks occlusion. A lock screen can cover a window that is still drawing. Logs contain timestamps, process IDs, counts, action indices, settings and flags. They omit chat text, commands and file contents.
 
 ## 展示与安装 · Gallery and installer
+
+The website, the default `add` command and its `--v3` alias install the same app from GitHub Releases. To verify a release candidate offline, set `REMMINI_ARCHIVE` to the exact ZIP path, point `HOME` at an empty temporary directory and run `node bin/remmini.js add rem-xl --no-launch`. The installer checks the pinned SHA-256 before unpacking and preserves existing apps. Only explicit `--codex-v2` or `--codex-v3` requests install native artwork.
+
+For a new release, build once with `--package`. Update the version and hashes in `docs/install.sh`, gallery links, package version and both READMEs. Verify both exact archives, then publish those ZIPs and `SHA256SUMS` on the matching release tag. The current build uses an ad-hoc signature with the hardened runtime and has no Apple notarization.
 
 The static site in `docs/` runs without a JavaScript build step. Run `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` from the project root and open [the local gallery](http://127.0.0.1:8000/). Run `npm test` with Node.js 18+ to check the stored packages, GIFs, CLI and overwrite protection in temporary directories. No npm dependencies are needed.
 

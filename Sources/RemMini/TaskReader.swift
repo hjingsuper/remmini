@@ -11,13 +11,19 @@ struct Activity {
 
 // Read-only. The SQL result contains task status, timing and activity labels only.
 final class TaskReader {
+  static var defaultHome: URL {
+    if let path = ProcessInfo.processInfo.environment["CODEX_HOME"], path.hasPrefix("/") {
+      return URL(fileURLWithPath: path, isDirectory: true)
+    }
+    return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
+  }
   private var db: OpaquePointer?
   private var stmt: OpaquePointer?
   private let home: URL
   private let observerTurn: String?
   private let includeObserverTools: Bool
   init(
-    home: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex"),
+    home: URL = TaskReader.defaultHome,
     ignoringTurn: String? = nil, includeObserverTools: Bool = false
   ) {
     self.home = home
