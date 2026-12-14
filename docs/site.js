@@ -1,10 +1,8 @@
 import { readPet, unpack } from "./pack.js"
 
+import { pets, findPets, tag, appLink } from "./catalog.js?v=3.0.1"
+
 const $ = id => document.getElementById(id)
-const pets = {
-  "rem-xl": ["雷姆|Rem", "蓝发女仆，陪你读代码、查资料，偶尔打个盹。|A blue-haired maid who reads, searches and occasionally naps."],
-  "sprout-mini": ["小芽|Sprout", "头顶两片嫩叶，陪你读代码、查资料，忙完就打个盹。|Two little leaves, a book and a laptop. Time for a nap after work."]
-}
 const groups = [
   ["日常|Daily", "idle", "wave", "jump", "waiting", "nap", "failed"],
   ["工作|Work", "thinking", "reading", "coding", "searching", "review"],
@@ -19,6 +17,10 @@ const labels = {
   down: "向下|Down", downLeft: "左下|Down left", left: "向左|Left", upLeft: "左上|Up left"
 }
 const icons = {
+  search: '<circle cx="10.6" cy="10.6" r="7.2"/><path d="m16 16 5.5 5.5"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  arrow: '<path d="M6 18 18 6M6 6h12v12"/>',
+  back: '<path d="M21 12H3m7-7-7 7 7 7"/>',
   sun: '<circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
   moon: '<path d="M21 14a9 9 0 0 1-11-11 9.5 9.5 0 1 0 11 11Z"/>',
   expand: '<path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/>',
@@ -38,13 +40,13 @@ function icon(el, key) {
   el.querySelector("svg")?.remove()
   el.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + icons[key] + '</svg>')
 }
-document.querySelectorAll("[data-icon]").forEach(el => icon(el, el.dataset.icon))
 
 const stage = $("stage")
 const canvas = $("character")
 const ctx = canvas.getContext("2d")
 let id, art, motions, group = 0, selected = "idle", version = 3, curl = false, lang = 0
-let paused = matchMedia("(prefers-reduced-motion: reduce)").matches
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)")
+let paused = reducedMotion.matches
 let following = false, angle = null, timer, frame = 0, noticeTimer
 const t = pair => pair.split("|")[lang]
 const path = (pet, suffix) => "pets/" + pet + "/" + pet + suffix
@@ -70,14 +72,24 @@ function files(pet, v) {
   const url = path(pet, v === 2 ? ".codex-pet.zip" : "-v3.zip")
   return load(url, bytes => readPet(bytes, pet, v))
 }
+const decoded = new Map()
+function artwork(slug) {
+  if (!decoded.has(slug)) {
+    decoded.set(slug, files(slug, 3).then(pack =>
+      Promise.all(["spritesheet.webp", "activities.webp"].map(name =>
+        createImageBitmap(new Blob([pack.get(name)], { type: "image/webp" }))))
+    ).catch(error => { decoded.delete(slug); throw error }))
+  }
+  return decoded.get(slug)
+}
+
 async function showPet() {
-  const slug = location.hash.slice(1)
-  id = Object.hasOwn(pets, slug) ? slug : "rem-xl"
   canvas.classList.toggle("sprout", id === "sprout-mini")
   const current = id
   clearTimeout(timer)
   art = null
   ctx.clearRect(0, 0, 192, 208)
+  delete canvas.dataset.pose
   $("loading").textContent = "…"
   document.querySelectorAll("#pets a").forEach(el => {
     if (el.hash === "#" + id) el.setAttribute("aria-current", "page")
@@ -85,12 +97,10 @@ async function showPet() {
   })
   render()
   try {
-    const [pack, timeline] = await Promise.all([
-      files(current, 3),
+    const [sheets, timeline] = await Promise.all([
+      artwork(current),
       load("motions.json", data => JSON.parse(new TextDecoder().decode(data)))
     ])
-    const sheets = await Promise.all(["spritesheet.webp", "activities.webp"].map(name =>
-      createImageBitmap(new Blob([pack.get(name)], { type: "image/webp" }))))
     if (current !== id) return
     motions = timeline
     art = sheets
@@ -111,7 +121,7 @@ function draw() {
   const index = looking ? (angle ?? selected) : frame
   const pose = looking ? t("视线|Gaze") + " · " + index * 22.5 + "°" : t(labels[action])
   $("pose").textContent = pose
-  canvas.setAttribute("aria-label", t(pets[id][0]) + " · " + pose)
+  canvas.setAttribute("aria-label", t(pets[id].name) + " · " + pose)
   if (looking) {
     Array.from($("actions").children).forEach((el, i) => active(el, i === index))
   }
@@ -202,14 +212,17 @@ $("expand").onclick = zoom
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && stage.classList.contains("zoom")) zoom()
 })
-function aim(event) {
-  if (!following || event.target.closest("button")) return
-  const rect = canvas.getBoundingClientRect()
+function heading(event, target) {
+  const rect = target.getBoundingClientRect()
   const dx = event.clientX - rect.left - rect.width / 2
   const dy = rect.top + rect.height / 2 - event.clientY
-  if (Math.hypot(dx, dy) < 4) return
-  const next = (Math.round(Math.atan2(dx, dy) * 8 / Math.PI) + 16) % 16
-  if (next !== angle) { angle = next; draw() }
+  if (Math.hypot(dx, dy) < 4) return null
+  return (Math.round(Math.atan2(dx, dy) * 8 / Math.PI) + 16) % 16
+}
+function aim(event) {
+  if (!following || event.target.closest("button")) return
+  const next = heading(event, canvas)
+  if (next !== null && next !== angle) { angle = next; draw() }
 }
 stage.onpointermove = stage.onpointerdown = aim
 stage.onpointerleave = () => {
@@ -217,13 +230,10 @@ stage.onpointerleave = () => {
 }
 stage.ondblclick = e => { if (!e.target.closest("button")) choose(0, "jump") }
 
-const tag = "v3.0.0"
-const releases = "https://github.com/hjingsuper/remmini/releases/download/" + tag + "/"
 function downloads() {
   const enhanced = version === 3
   const zip = path(id, ".codex-pet.zip")
-  const app = id === "rem-xl" ? "RemMini-Rem.zip" : "RemMini-Sprout.zip"
-  $("download").href = enhanced ? releases + app : zip
+  $("download").href = enhanced ? appLink(id) : zip
   $("download").querySelector("span").textContent = enhanced
     ? t("下载 macOS 应用|Download Mac app") : t("下载 V2 图集|Download V2 artwork")
   $("release").hidden = !enhanced
@@ -271,10 +281,23 @@ function render() {
   document.documentElement.lang = lang ? "en" : "zh-CN"
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t) })
   document.querySelectorAll("[data-label]").forEach(el => label(el, t(el.dataset.label)))
-  $("slug").textContent = "id / " + id
-  $("name").textContent = t(pets[id][0])
-  $("description").textContent = t(pets[id][1])
-  document.title = t(pets[id][0]) + " · RemMini"
+  $("query").placeholder = t("搜索宠物名称、ID 或标签|Search by name, ID or tag")
+  for (const card of $("results").children) {
+    const name = t(pets[card.dataset.pet].name)
+    for (const el of card.querySelectorAll(".tile-tools > *")) {
+      label(el, el.textContent.trim() + " · " + name)
+    }
+  }
+  if (!id) {
+    document.title = t("宠物图鉴|Pet gallery") + " · RemMini"
+    $("license").textContent = t("素材说明|Artwork terms")
+    filter()
+    return
+  }
+  $("slug").textContent = id
+  $("name").textContent = t(pets[id].name)
+  $("description").textContent = t(pets[id].description)
+  document.title = t(pets[id].name) + " · RemMini"
   $("license").textContent = id === "rem-xl" ? t("雷姆 · 同人素材说明|Rem · Fan art terms") : t("小芽 · MIT 许可|Sprout · MIT")
   downloads()
   controls()
@@ -295,7 +318,7 @@ async function copy(value) {
   }
 }
 $("copy").onclick = () => copy($("command").textContent)
-$("share").onclick = () => copy(location.origin + location.pathname + "#" + id)
+$("share").onclick = () => sharePet(id)
 
 function save(bytes, name, type) {
   const a = document.createElement("a")
@@ -329,5 +352,148 @@ document.querySelectorAll("[data-sheet]").forEach(el => exporter(el, async pet =
   save(pack.get(name), pet + "-v" + v + "-" + name, "image/webp")
   $("sheets").close()
 }))
-window.addEventListener("hashchange", showPet)
-showPet()
+
+const query = $("query")
+let kind = "all"
+const sharePet = slug => copy(location.origin + location.pathname + "#" + slug)
+
+// Use the small waving GIF until someone interacts with a card. Only then load
+// that pet's V3 sheet, sharing the decoded images with its detail page.
+function makeCard(slug, pet) {
+  const card = $("tile").content.firstElementChild.cloneNode(true)
+  const find = selector => card.querySelector(selector)
+  card.dataset.pet = slug
+  find(".tile-main").href = find(".preview-link").href = "#" + slug
+  find("h2").dataset.t = pet.name
+  find("p").dataset.t = pet.description
+  find(".pet-id").textContent = slug
+  find(".get-app").href = appLink(slug)
+  find(".share-link").onclick = () => sharePet(slug)
+  for (const tagName of pet.tags) {
+    const chip = document.createElement("button")
+    chip.dataset.t = tagName
+    chip.onclick = () => {
+      query.value = t(tagName)
+      kind = "all"
+      filter(true)
+      query.focus({preventScroll: true})
+    }
+    find(".tags").append(chip)
+  }
+
+  const tab = document.createElement("a")
+  tab.href = "#" + slug
+  const pic = find("img")
+  const thumbnail = find("canvas")
+  const brush = thumbnail.getContext("2d")
+  pic.src = "pets/" + slug + "/wave.gif"
+  const tabLabel = document.createElement("span")
+  tabLabel.dataset.t = pet.name
+  tab.append(pic.cloneNode(), tabLabel)
+  $("pets").append(tab)
+  $("results").append(card)
+
+  let focus = null
+  function reset() {
+    focus = null
+    thumbnail.hidden = !reducedMotion.matches
+    pic.hidden = reducedMotion.matches
+    if (reducedMotion.matches && pic.naturalWidth) {
+      brush.clearRect(0, 0, 192, 208)
+      brush.drawImage(pic, 0, 0)
+    }
+  }
+  reducedMotion.addEventListener("change", reset)
+  pic.onload = reset
+  reset()
+  const poster = find(".poster")
+  poster.onpointermove = async event => {
+    if (reducedMotion.matches || event.pointerType === "touch") return
+    const index = heading(event, poster)
+    if (index === null || index === focus) return
+    focus = index
+    try {
+      const [base] = await artwork(slug)
+      if (focus !== index || id) return
+      brush.clearRect(0, 0, 192, 208)
+      brush.drawImage(base, index % 8 * 192, (9 + Math.floor(index / 8)) * 208, 192, 208, 0, 0, 192, 208)
+      thumbnail.hidden = false
+      pic.hidden = true
+    } catch { reset() }
+  }
+  poster.onpointerleave = reset
+}
+function filter(updateURL = false) {
+  const matches = findPets(query.value, kind)
+  for (const el of $("results").children) el.hidden = !matches.includes(el.dataset.pet)
+  for (const el of $("filters").children) active(el, el.dataset.kind === kind)
+  const total = matches.length
+  $("count").textContent = lang ? total + (total === 1 ? " pet" : " pets") : "共 " + total + " 只宠物"
+  $("empty").hidden = total > 0
+  const params = new URLSearchParams()
+  if (query.value) params.set("q", query.value)
+  if (kind !== "all") params.set("kind", kind)
+  const hash = params.toString() ? "#/?" + params : "#/"
+  $("back").href = hash
+  if (updateURL && location.hash !== hash) history.replaceState(null, "", hash)
+}
+query.oninput = () => filter(true)
+$("search").onsubmit = event => {
+  event.preventDefault()
+  filter(true)
+  const first = document.querySelector(".tile:not([hidden]) .tile-main")
+  const target = first || $("reset")
+  target.focus()
+}
+for (const el of $("filters").children) el.onclick = () => {
+  kind = el.dataset.kind
+  filter(true)
+}
+$("reset").onclick = () => {
+  kind = "all"
+  query.value = ""
+  filter(true)
+  query.focus()
+}
+document.addEventListener("keydown", event => {
+  if (!id && event.key === "/" && event.target !== query && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault()
+    query.focus()
+  }
+})
+
+function route() {
+  if (stage.classList.contains("zoom")) zoom()
+  if ($("sheets").open) $("sheets").close()
+  clearTimeout(timer)
+  $("notice").textContent = ""
+  const slug = location.hash.slice(1)
+  const detail = Object.hasOwn(pets, slug)
+  $("gallery").hidden = detail
+  $("details").hidden = $("pets").hidden = $("share").hidden = !detail
+  version = 3
+  curl = false
+  window.scrollTo(0, 0)
+  if (detail) {
+    if (!id) {
+      group = frame = 0
+      selected = "idle"
+      following = false
+      paused = reducedMotion.matches
+    }
+    id = slug
+    showPet()
+  } else {
+    id = art = null
+    const params = new URLSearchParams(slug.startsWith("/?") ? slug.slice(2) : "")
+    query.value = (params.get("q") || "").slice(0, query.maxLength)
+    const key = params.get("kind")
+    kind = ["fan", "original"].includes(key) ? key : "all"
+    render()
+  }
+}
+for (const [slug, pet] of Object.entries(pets)) makeCard(slug, pet)
+document.querySelectorAll("[data-icon]").forEach(el => icon(el, el.dataset.icon))
+window.addEventListener("hashchange", route)
+window.addEventListener("pageshow", event => { if (event.persisted) route() })
+route()

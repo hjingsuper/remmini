@@ -3,20 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="试试雷姆和小芽的 16 向视线、8 向跑动和 19 组动作。安装 Codex 桌宠，或下载 RemMini 增强图集。">
-  <title>雷姆 · RemMini</title>
+  <meta name="description" content="搜索雷姆和小芽，预览 19 组动作和 16 向视线，下载支持 Codex 任务联动的 RemMini V3 增强版。">
+  <title>宠物图鉴 · RemMini</title>
   <link rel="icon" href="leaf.svg">
-  <link rel="stylesheet" href="site.css?v=3.0.0">
-  <script type="module" src="site.js?v=3.0.0"></script>
+  <link rel="stylesheet" href="site.css?v=3.0.1">
+  <script type="module" src="site.js?v=3.0.1"></script>
 </head>
 <body>
   <header>
     <nav>
-      <a class="brand" href="./"><img src="leaf.svg" width="48" height="44" alt="">RemMini</a>
-      <div class="segment pets" id="pets">
-        <a href="#rem-xl"><img src="pets/rem-xl/wave.gif" alt=""><span data-t="雷姆|Rem">雷姆</span></a>
-        <a href="#sprout-mini"><img src="pets/sprout-mini/wave.gif" alt=""><span data-t="小芽|Sprout">小芽</span></a>
-      </div>
+      <a class="brand" href="#/"><img src="leaf.svg" width="48" height="44" alt="">RemMini</a>
+      <div class="segment pets" id="pets" hidden></div>
       <div class="tools">
         <a class="github" aria-label="GitHub" href="https://github.com/hjingsuper/remmini">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.15c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.7-1.29-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.77 2.72 1.26 3.38.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.3 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.19 1.2a11 11 0 0 1 5.81 0c2.22-1.51 3.19-1.2 3.19-1.2.64 1.6.24 2.78.12 3.08.75.82 1.2 1.85 1.2 3.12 0 4.46-2.72 5.44-5.31 5.72.42.36.79 1.07.79 2.16v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .6Z"/></svg>
@@ -28,60 +25,109 @@
     </nav>
   </header>
   <main>
-    <section class="preview card" aria-labelledby="name">
-      <div class="byline"><span id="slug">id / rem-xl</span> <span>by hjingsuper</span></div>
-      <h1 id="name">雷姆</h1>
-      <p id="description"></p>
-      <div class="stage" id="stage">
-        <canvas id="character" width="192" height="208" role="img"></canvas>
-        <span id="loading" role="status">…</span>
-        <button id="follow" data-icon="pointer"><span data-t="16 向视线|16-way gaze">16 向视线</span></button>
-        <button class="round" id="play"></button>
-        <span id="pose"></span>
-        <button class="round" id="expand" data-icon="expand" data-label="放大预览|Expand preview"></button>
+    <section id="gallery" aria-labelledby="gallery-title">
+      <h1 id="gallery-title" data-t="宠物图鉴|Pet gallery">宠物图鉴</h1>
+      <form id="search" role="search">
+        <label class="search-field" data-icon="search">
+          <input id="query" type="search" maxlength="100" autocomplete="off" aria-label="搜索宠物"
+                 placeholder="搜索宠物名称、ID 或标签" data-label="搜索宠物|Search pets">
+        </label>
+        <button type="submit" data-t="搜索|Search">搜索</button>
+      </form>
+      <div class="filterbar">
+        <div id="filters" role="group" data-label="角色类型|Pet type">
+          <button data-kind="all" aria-pressed="true" data-t="全部|All">全部</button>
+          <button data-kind="fan" aria-pressed="false" data-t="同人|Fan art">同人</button>
+          <button data-kind="original" aria-pressed="false" data-t="原创|Original">原创</button>
+        </div>
+        <span id="count" role="status" aria-live="polite" aria-atomic="true"></span>
       </div>
-      <div class="segment" id="groups"></div>
-      <div id="actions"></div>
+      <div id="results"></div>
+      <div id="empty" hidden>
+        <span data-icon="search"></span>
+        <h2 data-t="没有找到匹配的宠物|No matching pets">没有找到匹配的宠物</h2>
+        <button id="reset" data-t="清除搜索和筛选|Clear search and filters">清除搜索和筛选</button>
+      </div>
     </section>
-    <aside>
-      <section class="install card" aria-labelledby="install-title">
-        <h2 id="install-title" data-t="安装宠物|Install pet">安装宠物</h2>
-        <div class="segment" id="formats">
-          <button data-version="3" aria-pressed="true" data-t="V3 增强版|V3 Enhanced">V3 增强版</button>
-          <button data-version="2" aria-pressed="false" data-t="V2 兼容版|V2 Legacy">V2 兼容版</button>
+    <template id="tile">
+      <article class="tile card">
+        <a class="tile-main">
+          <div class="poster">
+            <span class="badge" data-t="V3 增强版|V3 Enhanced"></span>
+            <img width="192" height="208" alt="">
+            <canvas width="192" height="208" aria-hidden="true" hidden></canvas>
+          </div>
+          <div class="tile-name"><h2></h2><span class="pet-id"></span><span data-icon="arrow"></span></div>
+          <p></p>
+        </a>
+        <div class="tags"></div>
+        <div class="tile-tools">
+          <a class="preview-link" data-icon="eye"><span data-t="预览动作|Preview"></span></a>
+          <a class="get-app" data-icon="download"><span data-t="下载应用|Download"></span></a>
+          <button class="share-link" data-icon="link"><span data-t="分享|Share"></span></button>
         </div>
-        <p id="instructions"></p>
-        <a id="install" class="wide primary" data-icon="terminal"><span></span></a>
-        <div id="methods">
-          <button aria-pressed="true">CLI</button><button aria-pressed="false">curl</button>
+      </article>
+    </template>
+    <div id="details" hidden>
+      <section class="preview card" aria-labelledby="name">
+        <div class="byline">
+          <a id="back" href="#/" data-icon="back"><span data-t="宠物图鉴|Pet gallery">宠物图鉴</span></a>
+          <span id="slug">rem-xl</span>
+          <span class="author">by hjingsuper</span>
         </div>
-        <div class="command">
-          <code id="command" tabindex="0"></code>
-          <button id="copy" data-icon="copy" data-label="复制命令|Copy command"></button>
+        <h1 id="name">雷姆</h1>
+        <p id="description"></p>
+        <div class="stage" id="stage">
+          <canvas id="character" width="192" height="208" role="img"></canvas>
+          <span id="loading" role="status">…</span>
+          <button id="follow" data-icon="pointer"><span data-t="16 向视线|16-way gaze">16 向视线</span></button>
+          <button class="round" id="play"></button>
+          <span id="pose"></span>
+          <button class="round" id="expand" data-icon="expand" data-label="放大预览|Expand preview"></button>
         </div>
-        <a class="wide" id="download" download data-icon="download"><span>下载 macOS 应用</span></a>
-        <dl>
-          <div><dt data-t="格式|Format">格式</dt><dd id="version"></dd></div>
-          <div><dt data-t="图集|Atlas">图集</dt><dd id="size"></dd></div>
-          <div><dt data-t="行数|Rows">行数</dt><dd id="rows"></dd></div>
-          <div><dt data-t="视线|Gaze">视线</dt><dd data-t="16 向|16 directions">16 向</dd></div>
-        </dl>
-        <a id="release" href="https://github.com/hjingsuper/remmini/releases/tag/v3.0.0" data-t="未获 Apple 公证 · 查看安装说明和校验值|Not notarized · Installation notes &amp; checksums">未获 Apple 公证 · 查看安装说明和校验值</a>
+        <div class="segment" id="groups"></div>
+        <div id="actions"></div>
       </section>
-      <section class="export card" aria-labelledby="export-title">
-        <h2 id="export-title" data-t="导出素材|Export artwork">导出素材</h2>
-        <div>
-          <button id="gif" data-icon="gif"><span data-t="当前 GIF|Current GIF">当前 GIF</span></button>
-          <a id="all" download data-icon="film"><span data-t="全部 GIF|All GIFs">全部 GIF</span></a>
-          <button id="sheet" data-icon="image"><span data-t="图集|Sheet">图集</span></button>
-        </div>
-      </section>
-    </aside>
+      <aside>
+        <section class="install card" aria-labelledby="install-title">
+          <h2 id="install-title" data-t="安装宠物|Install pet">安装宠物</h2>
+          <div class="segment" id="formats">
+            <button data-version="3" aria-pressed="true" data-t="V3 增强版|V3 Enhanced">V3 增强版</button>
+            <button data-version="2" aria-pressed="false" data-t="V2 兼容版|V2 Legacy">V2 兼容版</button>
+          </div>
+          <p id="instructions"></p>
+          <a id="install" class="wide primary" data-icon="terminal"><span></span></a>
+          <div id="methods">
+            <button aria-pressed="true">CLI</button><button aria-pressed="false">curl</button>
+          </div>
+          <div class="command">
+            <code id="command" tabindex="0"></code>
+            <button id="copy" data-icon="copy" data-label="复制命令|Copy command"></button>
+          </div>
+          <a class="wide" id="download" download data-icon="download"><span>下载 macOS 应用</span></a>
+          <dl>
+            <div><dt data-t="格式|Format">格式</dt><dd id="version"></dd></div>
+            <div><dt data-t="图集|Atlas">图集</dt><dd id="size"></dd></div>
+            <div><dt data-t="行数|Rows">行数</dt><dd id="rows"></dd></div>
+            <div><dt data-t="视线|Gaze">视线</dt><dd data-t="16 向|16 directions">16 向</dd></div>
+          </dl>
+          <a id="release" href="https://github.com/hjingsuper/remmini/releases/tag/v3.0.0" data-t="未获 Apple 公证 · 查看安装说明和校验值|Not notarized · Installation notes &amp; checksums">未获 Apple 公证 · 查看安装说明和校验值</a>
+        </section>
+        <section class="export card" aria-labelledby="export-title">
+          <h2 id="export-title" data-t="导出素材|Export artwork">导出素材</h2>
+          <div>
+            <button id="gif" data-icon="gif"><span data-t="当前 GIF|Current GIF">当前 GIF</span></button>
+            <a id="all" download data-icon="film"><span data-t="全部 GIF|All GIFs">全部 GIF</span></a>
+            <button id="sheet" data-icon="image"><span data-t="图集|Sheet">图集</span></button>
+          </div>
+        </section>
+      </aside>
+    </div>
   </main>
   <footer>
     <a href="https://github.com/hjingsuper/remmini">RemMini</a>
     <a id="license" href="https://github.com/hjingsuper/remmini/blob/main/ARTWORK.md"></a>
-    <button id="share" data-icon="link"><span data-t="复制分享链接|Copy link">复制分享链接</span></button>
+    <button id="share" hidden data-icon="link"><span data-t="复制分享链接|Copy link">复制分享链接</span></button>
   </footer>
   <dialog id="sheets">
     <h2 data-t="下载图集|Download sheets">下载图集</h2>

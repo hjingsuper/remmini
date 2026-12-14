@@ -6,6 +6,28 @@ import { tmpdir } from "node:os"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { readPet, unpack } from "../docs/pack.js"
+import { pets, findPets, appLink } from "../docs/catalog.js"
+
+test("search accepts names, IDs, pinyin, tags and combinations across languages", () => {
+  assert.deepEqual(findPets(" "), Object.keys(pets))
+  for (const query of ["雷姆", "雷姆 女仆", "rem-XL", "Ｒｅｍ", "lei mu", "动漫", "蓝发 code"]) {
+    assert.deepEqual(findPets(query), ["rem-xl"], query)
+  }
+  for (const query of ["小芽", "sprout_mini", "xiaoya", "ORIGINAL", "绿叶", "植物 搜索"]) {
+    assert.deepEqual(findPets(query), ["sprout-mini"], query)
+  }
+  assert.deepEqual(findPets("写代码"), Object.keys(pets))
+  assert.deepEqual(findPets("V3", "fan"), ["rem-xl"])
+  assert.deepEqual(findPets("雷姆", "original"), [])
+  assert.deepEqual(findPets("no-match-[.*]"), [])
+})
+
+test("every gallery card downloads the corresponding full V3 application", () => {
+  for (const [id, name] of [["rem-xl", "Rem"], ["sprout-mini", "Sprout"]]) {
+    assert.equal(appLink(id),
+      "https://github.com/hjingsuper/remmini/releases/download/v3.0.0/RemMini-" + name + ".zip")
+  }
+})
 
 const timeline = JSON.parse(readFileSync(new URL("../docs/motions.json", import.meta.url)))
 const cli = fileURLToPath(new URL("../bin/remmini.js", import.meta.url))
