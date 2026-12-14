@@ -2,7 +2,7 @@
 
 [中文](../README.md) · [English](../README.en.md)
 
-RemMini is a Swift Package Manager executable using AppKit, Core Graphics, Image I/O and SQLite. There are no external package dependencies. Development builds target the current Mac. The release apps target arm64 and x86_64, bundle the selected V3 artwork and use independent preference domains.
+RemMini is a Swift Package Manager executable using AppKit, Core Graphics, Image I/O and SQLite. There are no external package dependencies. Development builds target the current Mac. One universal release app targets arm64 and x86_64. It includes the procedural Sprout fallback and loads installed pets at runtime.
 
 ## 常用命令 · Commands
 
@@ -12,7 +12,7 @@ Run these from the repository root.
 | --- | --- |
 | `./script/build_and_run.sh` | Build, run offline checks, sign and launch `dist/RemMini.app` |
 | `./script/build_and_run.sh --build` | Build and check without launching |
-| `./script/build_and_run.sh --package` | Build both universal macOS 14+ apps, check the bundled artwork and signatures, then write ZIPs and SHA256SUMS under `dist/` |
+| `./script/build_and_run.sh --package` | Build and sign the universal macOS 14+ player and write RemMini.zip and SHA256SUMS under `dist/` |
 | `./script/check_player.sh` | Test the built-in example and playback using a temporary database |
 | `./script/check_player.sh /path/to/pack` | Also validate a local image or folder |
 | `./script/check_player.sh --live` | Also read the current user's Codex databases |
@@ -45,14 +45,25 @@ In `health.jsonl`, `requested` is the task action, `target` includes local inter
 
 ## 展示与安装 · Gallery and installer
 
-The website, the default `add` command and its `--v3` alias install the same app from GitHub Releases. To verify a release candidate offline, set `REMMINI_ARCHIVE` to the exact ZIP path, point `HOME` at an empty temporary directory and run `node bin/remmini.js add rem-xl --no-launch`. The installer checks the pinned SHA-256 before unpacking and preserves existing apps. Only explicit `--codex-v2` or `--codex-v3` requests install native artwork.
+Pet data lives in `pets/<id>/`. See [the submission guide](../CONTRIBUTING.md). The artwork tools run under Node 22+ and do not ship in the player. The gallery is generated under `dist/site` from the source in `docs` and validated pet folders. The public catalog contains no executable contributor code.
 
-For a new release, build once with `--package`. Update the version and hashes in `docs/install.sh`, gallery links, package version and both READMEs. Verify both exact archives, then publish those ZIPs and `SHA256SUMS` on the matching release tag. The current build uses an ad-hoc signature with the hardened runtime and has no Apple notarization.
+```bash
+npm ci --prefix tools --ignore-scripts
+npm test
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site
+```
 
-The static site in `docs/` runs without a JavaScript build step. Run `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` from the project root and open [the local gallery](http://127.0.0.1:8000/). Run `npm test` with Node.js 18+ to check the stored packages, GIFs, CLI and overwrite protection in temporary directories. No npm dependencies are needed.
+The build checks metadata, file types, atlas geometry, nonempty cells and duplicate poses. It generates uncompressed flat ZIPs, the compatibility atlas, GIFs and a SHA-256 for each installable pack. Check the proof in `dist/review/` and the [local gallery](http://127.0.0.1:8000/). Update the timings in `docs/motions.json` together with Swift playback. CI checks the same build. Review attachments never go live on PRs. The publish job runs after successful validation on the upstream main branch only. GitHub Pages uses the GitHub Actions publishing source. To republish, run [Pet gallery](https://github.com/hjingsuper/remmini/actions/workflows/gallery.yml) on main.
 
-Run `./script/build_gallery.sh` on macOS with the WebP command line tools installed to rebuild Sprout, GIFs, motion timings and V2 compatibility packs. The script reads the published Rem V3 sheets from the existing ZIP. It does not search local pet directories. The website reads the same V3 archive that visitors download. Its timing data comes from `Motion.swift`. Keep the ZIP files flat and uncompressed so `docs/pack.js` can read and verify the entries. Review [artwork terms](../ARTWORK.md) before distributing assets.
+The player uses a local library with an active ID. The installer verifies the shared app and invokes `--install-pack` with a data-only archive and checksum. The `remmini://install/<id>` handler requests confirmation and fetches only the corresponding published pack. The app validates and selects the pack before display. It preserves different local files. To test with no network or live Codex data, run the following commands after packaging and generating the site.
+
+```bash
+./script/check_player.sh --archive rem-xl dist/site/pets/rem-xl/rem-xl-v3.zip
+HOME="$(mktemp -d)" REMMINI_ARCHIVE="$PWD/dist/RemMini.zip" REMMINI_PACK_DIR="$PWD/dist/site/pets" node bin/remmini.js add rem-xl --no-launch
+```
+
+For a player release, use a new version in `package.json`, `docs/catalog.js`, `docs/index.html`, the installer and the build script. Build once with `./script/build_and_run.sh --package`. Pin both the ZIP and executable hashes printed by the script in `docs/install.sh`. Test the exact build. Publish the ZIP and SHA256SUMS to the matching release tag. The binary is ad-hoc signed with the hardened runtime and has no Apple notarization. Pet-only merges require no player release.
 
 ## 提交之前 · Before contributing
 
-Use a clean checkout to test the default build. Keep personal sprites, paths, task data, signed builds and runtime logs out of commits. Bug reports can use the built-in Sprout and a short sequence of reproducible steps.
+Keep reference images, task data, builds, runtime logs and personal packs out of commits. Pet PRs may only add the four documented files under one previously unused ID. Submit tooling changes separately.

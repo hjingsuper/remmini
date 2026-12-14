@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 private func uptime() -> Double { ProcessInfo.processInfo.systemUptime }
 
 final class SpriteView: NSView {
+  var petID: String?
   var artwork: Artwork?
   var pose = Pose(row: .idle, col: 0)
   private(set) var painted: Pose?
@@ -124,7 +125,7 @@ final class Probe {
       "linked": linked, "demo": view.playback.playingDemo,
       "hasActivities": view.artwork?.hasActivities == true,
       "bundled": bundled,
-      "pet": Bundle.main.object(forInfoDictionaryKey: "RemMiniPet") as? String ?? "development",
+      "pet": view.petID ?? (bundled ? "sprout-mini" : "local"),
       "row": pose.row.rawValue, "column": pose.col, "draws": view.frames,
     ]
     if let data = try? JSONSerialization.data(withJSONObject: record, options: [.sortedKeys]) {
@@ -160,22 +161,44 @@ final class Controller: NSObject, NSApplicationDelegate {
   private var previousTracking = false
   private var generation = 0
   private var missingPack = false
-  private let packagedPet = Bundle.main.object(forInfoDictionaryKey: "RemMiniPet") as? String
-  private var packagedArtwork: URL? {
-    guard let pet = packagedPet, ["rem-xl", "sprout-mini"].contains(pet) else { return nil }
-    return Bundle.main.resourceURL?.appendingPathComponent(pet, isDirectory: true)
-  }
-  private var usingPackage = false
-  private func loadPack(_ url: URL?) throws {
-    let newArt = try url.map { try Artwork(source: $0) } ?? Artwork()
-    if url != nil && url == packagedArtwork && !newArt.hasActivities {
-      throw ArtworkError("The bundled activity sheet is missing.")
-    }
-    sprite.artwork = newArt
+  private let library = PetLibrary()
+  private var downloading = false
+  private func loadPack(_ url: URL?, id: String? = nil) throws {
+    let artwork = try url.map { try Artwork(source: $0) } ?? Artwork()
+    if id != nil && !artwork.hasActivities { throw ArtworkError("Incomplete V3 pet") }
+    try library.select(id)
+    sprite.petID = id
+    sprite.artwork = artwork
     sprite.needsDisplay = true
     custom = url != nil
-    usingPackage = custom && url == packagedArtwork
     missingPack = false
+    if id != nil || url == nil { prefs.removeObject(forKey: "artworkPath") }
+  }
+  private func selectInstalled(_ id: String) throws {
+    try loadPack(library.folder(id), id: id)
+  }
+  @objc private func selectItem(_ item: NSMenuItem) {
+    guard let id = item.representedObject as? String else { return }
+    do { try selectInstalled(id) } catch { NSAlert(error: error).runModal() }
+  }
+  func application(_ application: NSApplication, open urls: [URL]) {
+    guard urls.count == 1, let id = PetLibrary.requested(urls[0]), !downloading else { return }
+    Task { @MainActor in
+      guard !downloading else { return }
+      downloading = true
+      defer { downloading = false }
+      let alert = NSAlert()
+      alert.messageText = ui("安装并切换宠物？", "Install and switch pet?")
+      alert.informativeText = id + "\nhttps://hjingsuper.github.io/remmini/"
+      alert.addButton(withTitle: ui("安装", "Install"))
+      alert.addButton(withTitle: ui("取消", "Cancel"))
+      NSApp.activate()
+      guard alert.runModal() == .alertFirstButtonReturn else { return }
+      do {
+        let url = try await library.download(id)
+        try loadPack(url, id: id)
+      } catch { NSAlert(error: error).runModal() }
+    }
   }
   private func choosePack() {
     let open = NSOpenPanel()
@@ -189,7 +212,6 @@ final class Controller: NSObject, NSApplicationDelegate {
     do {
       try loadPack(url)
       prefs.set(url.path, forKey: "artworkPath")
-      prefs.removeObject(forKey: "useSprout")
     } catch {
       let alert = NSAlert()
       alert.messageText = ui(
@@ -208,16 +230,19 @@ final class Controller: NSObject, NSApplicationDelegate {
       NSApp.terminate(nil)
       return
     }
-    // Resolve bundled sheets on every launch. Moving the app must not break its artwork.
     prefs.register(defaults: [
-      "width": 96, "follow": true, "hover": true, "nap": 180, "followCodex": packagedPet != nil,
+      "width": 96, "follow": true, "hover": true, "nap": 180, "followCodex": true,
     ])
-    let imported = prefs.string(forKey: "artworkPath").map { URL(fileURLWithPath: $0) }
-    let fallback = prefs.bool(forKey: "useSprout") ? nil : packagedArtwork
     do {
-      try loadPack(imported ?? fallback)
+      if let id = library.selected {
+        try selectInstalled(id)
+      } else if let path = prefs.string(forKey: "artworkPath") {
+        try loadPack(URL(fileURLWithPath: path))
+      } else {
+        try loadPack(nil)
+      }
     } catch {
-      if imported == nil || (try? loadPack(fallback)) == nil { try? loadPack(nil) }
+      sprite.artwork = Artwork()
       missingPack = true
     }
     let size = prefs.integer(forKey: "width")
@@ -279,6 +304,9 @@ final class Controller: NSObject, NSApplicationDelegate {
   func applicationDidChangeScreenParameters(_ notification: Notification) { position() }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
   {
+    if let id = library.selected, id != sprite.petID {
+      do { try selectInstalled(id) } catch { NSAlert(error: error).runModal() }
+    }
     position()
     panel?.orderFrontRegardless()
     return true
@@ -312,13 +340,16 @@ final class Controller: NSObject, NSApplicationDelegate {
     entry(menu, ui("跟随 Codex 任务", "Follow Codex tasks"), 53, tracking)
     menu.items.last?.isEnabled = !probe.observing
     entry(menu, ui("导入本地图集…", "Import local artwork…"), 54)
-    if packagedPet != nil {
-      let character = packagedPet == "rem-xl" ? ui("雷姆", "Rem") : ui("小芽", "Sprout")
-      entry(menu, ui("使用随附的", "Use bundled ") + character, 56, usingPackage)
+    let libraryMenu = group(ui("切换宠物", "Switch pet"))
+    entry(libraryMenu, ui("内置小芽", "Built-in Sprout"), 55, !custom)
+    for id in library.installed {
+      let item = libraryMenu.addItem(
+        withTitle: id, action: #selector(selectItem(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = id
+      item.state = id == sprite.petID ? .on : .off
     }
-    if packagedPet != "sprout-mini" {
-      entry(menu, ui("使用内置小芽", "Use built-in Sprout"), 55, !custom)
-    }
+    entry(libraryMenu, ui("打开宠物图鉴…", "Open pet gallery…"), 56)
     menu.addItem(.separator())
     entry(menu, Motion.wave.label, Motion.wave.rawValue)
     entry(menu, Motion.jump.label, Motion.jump.rawValue)
@@ -354,17 +385,9 @@ final class Controller: NSObject, NSApplicationDelegate {
       if !probe.observing { prefs.set(!tracking, forKey: "followCodex") }
     case 54: choosePack()
     case 55:
-      prefs.removeObject(forKey: "artworkPath")
-      prefs.set(true, forKey: "useSprout")
-      try? loadPack(nil)
+      do { try loadPack(nil) } catch { NSAlert(error: error).runModal() }
     case 56:
-      do {
-        try loadPack(packagedArtwork)
-        prefs.removeObject(forKey: "artworkPath")
-        prefs.removeObject(forKey: "useSprout")
-      } catch {
-        NSAlert(error: error).runModal()
-      }
+      NSWorkspace.shared.open(URL(string: "https://hjingsuper.github.io/remmini/")!)
     case 50:
       prefs.set(!sprite.playback.follow, forKey: "follow")
       preferences()
@@ -435,7 +458,24 @@ final class Controller: NSObject, NSApplicationDelegate {
       sprite.needsDisplay = true
     }
     probe.sample(
-      t, view: sprite, activity: activity, errors: errors, linked: linked, bundled: usingPackage)
+      t, view: sprite, activity: activity, errors: errors, linked: linked, bundled: !custom)
+  }
+}
+// The installer invokes this before opening the app. No window or task reader is started.
+if CommandLine.arguments.dropFirst().first == "--install-pack" {
+  let args = CommandLine.arguments
+  do {
+    guard args.count == 5, let home = ProcessInfo.processInfo.environment["HOME"],
+      home.hasPrefix("/"), home != "/"
+    else { throw ArtworkError("Expected pet ID, archive and checksum") }
+    let lib = PetLibrary(home: URL(fileURLWithPath: home))
+    let zip = try Data(contentsOf: URL(fileURLWithPath: args[3]), options: .mappedIfSafe)
+    let installed = try lib.install(args[2], zip: zip, sha: args[4])
+    print("Selected V3 · " + installed.lastPathComponent)
+    exit(0)
+  } catch {
+    fputs(error.localizedDescription + "\n", stderr)
+    exit(1)
   }
 }
 let app = NSApplication.shared

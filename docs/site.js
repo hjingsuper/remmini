@@ -1,8 +1,17 @@
 import { readPet, unpack } from "./pack.js"
 
-import { pets, findPets, tag, appLink } from "./catalog.js?v=3.0.1"
+import { searchCatalog, tag, appLink } from "./catalog.js?v=3.1.0"
 
 const $ = id => document.getElementById(id)
+const pets = await fetch("catalog.json", {cache:"no-cache"}).then(async r => {
+  if (!r.ok) throw Error("Catalogue HTTP " + r.status)
+  return r.json()
+}).catch(error => {
+  $("catalog-status").textContent = "图鉴加载失败，请刷新重试。 Gallery unavailable. Reload to retry."
+  throw error
+})
+$("catalog-status").textContent = ""
+const findPets = searchCatalog(pets)
 const groups = [
   ["日常|Daily", "idle", "wave", "jump", "waiting", "nap", "failed"],
   ["工作|Work", "thinking", "reading", "coding", "searching", "review"],
@@ -47,7 +56,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)")
 let paused = reducedMotion.matches
 let following = false, angle = null, timer, frame = 0, noticeTimer
 const t = pair => pair.split("|")[lang]
-const path = (pet, suffix) => "pets/" + pet + "/" + pet + suffix
+const path = (pet, suffix) => "pets/" + pet + "/" + pet + suffix + "?v=" + pets[pet].revision
 const label = (el, value) => { el.title = value; el.setAttribute("aria-label", value) }
 const active = (el, enabled) => el.setAttribute("aria-pressed", String(enabled))
 function notice(message) {
@@ -255,13 +264,21 @@ stage.onpointerleave = () => {
 }
 stage.ondblclick = e => { if (!e.target.closest("button")) choose(0, "jump") }
 
+function installPrompt(command, enhanced) {
+  const hint = enhanced
+    ? "请安装并启动 RemMini 统一播放器和指定的 V3 增强版宠物。需要 macOS 14+。首次启动默认只读跟随本机 Codex 任务。保留已有文件及设置，确认选中的角色。|Install and start the shared RemMini player and the selected V3 pet on macOS 14+. It follows local Codex tasks read-only by default. Preserve existing settings and files and check the selected pet."
+    : "请安装 Codex V2 兼容图集，保留已有文件。这个版本不含独立播放器。|Install the Codex V2 artwork only. Preserve existing files."
+  return "codex://new?prompt=" + encodeURIComponent(t(hint) + "\n" + command)
+}
+const addCommand = slug => "npx -y github:hjingsuper/remmini#" + tag + " add " + slug
 function downloads() {
   const enhanced = version === 3
   const zip = path(id, ".codex-pet.zip")
-  $("download").href = enhanced ? appLink(id) : zip
+  $("download").href = enhanced ? appLink : zip
   $("download").querySelector("span").textContent = enhanced
-    ? t("下载 macOS 应用|Download Mac app") : t("下载 V2 图集|Download V2 artwork")
-  $("release").hidden = !enhanced
+    ? t("下载播放器|Get player") : t("下载 V2 图集|Download V2 artwork")
+  $("open-player").hidden = $("release").hidden = !enhanced
+  $("open-player").href = "remmini://install/" + id
   $("artPack").href = path(id, "-v3.zip")
   $("all").href = path(id, "-gifs.zip")
   $("version").textContent = enhanced ? t("V3 增强版|V3 Enhanced") : "V2"
@@ -269,12 +286,12 @@ function downloads() {
   $("rows").textContent = enhanced ? t("17 + 4 扩展|17 + 4 extra") : "11"
   document.querySelectorAll("#formats button").forEach(el => active(el, Number(el.dataset.version) === version))
   document.querySelectorAll("#methods button").forEach((el, i) => active(el, i === Number(curl)))
-  const cli = "npx -y github:hjingsuper/remmini#" + tag + " add " + id + (enhanced ? "" : " --codex-v2")
+  const cli = addCommand(id) + (enhanced ? "" : " --codex-v2")
   const shell = enhanced
     ? 'tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/hjingsuper/remmini/' + tag +
       '/docs/install.sh -o "$tmp" && /bin/bash "$tmp" ' + id + ' && unlink "$tmp"'
     : 'base="$' + '{CODEX_HOME:-$HOME/.codex}/pets" && dest="$base/' + id +
-      '" && tmp=$(mktemp) && curl -fsSL https://hjingsuper.github.io/remmini/' + zip +
+      '" && tmp=$(mktemp) && curl -fsSL https://hjingsuper.github.io/remmini/' + zip.split('?')[0] +
       ' -o "$tmp" && mkdir -p "$base" && mkdir "$dest" && unzip -n "$tmp" -d "$dest" && unlink "$tmp"'
   const command = curl ? shell : cli
   $("command").textContent = command
@@ -284,14 +301,11 @@ function downloads() {
     args.textContent = cli.slice(split)
     $("command").replaceChildren(cli.slice(0, split), args)
   }
-  const hint = enhanced
-    ? "请在 macOS 14 或更新版本上安装并启动 RemMini V3 增强版。应用内置角色和工作动作，首次运行默认只读跟随本机 Codex 任务。请保留已有文件和设置，确认播放器启动。|Install and start RemMini V3 Enhanced on macOS 14 or newer. It includes the character and work animations and follows local Codex tasks read-only by default. Preserve existing files and settings and check that the player starts."
-    : "请安装 Codex V2 兼容图集，保留已有文件。这个版本不含独立播放器。|Install the Codex V2 artwork only. Preserve existing files."
-  $("install").href = "codex://new?prompt=" + encodeURIComponent(t(hint) + "\n" + command)
+  $("install").href = installPrompt(command, enhanced)
   $("install").querySelector("span").textContent = enhanced
     ? t("用 Codex 安装并启动|Install & start via Codex") : t("在 Codex 中安装 V2|Install V2 in Codex")
   $("instructions").textContent = enhanced
-    ? t("macOS 14+ · 内置 19 组动作。首次启动默认只读跟随本机 Codex 任务，可右键关闭。|macOS 14+ · 19 animations. Follows local Codex tasks read-only at first launch. Right-click to turn it off.")
+    ? t("macOS 14+ · 19 组动作。用 Codex 一次装好播放器和宠物。已装播放器可直接打开，首次启动默认只读跟随本机任务，可右键关闭。|macOS 14+ · 19 animations. Codex installs the player and pet together. Open in player if installed. Local task tracking is read-only and on by default. Right-click to turn it off.")
     : t("仅安装 Codex 基础图集，含 9 组动作。阅读、写代码、搜索和打盹需使用 V3 增强版。|Codex artwork only, with 9 animations. Choose V3 Enhanced to read, code, search and nap.")
 }
 for (const el of $("formats").children) el.onclick = () => {
@@ -304,17 +318,22 @@ Array.from($("methods").children).forEach((el, i) => {
 
 function render() {
   document.documentElement.lang = lang ? "en" : "zh-CN"
+  const repo = "https://github.com/hjingsuper/remmini"
+  const create = t("请根据我附上的一张图制作完整 RemMini V3 桌宠。若还没有参考图，请先让我附图。使用已有仓库或在空目录克隆下方项目，读取 .agents/skills/remmini-pet/SKILL.md，按技能生成、检查并本地预览。先保留在本地，等我确认署名、分发许可及投稿后，再通过我的 Fork 提交 PR。|Make a complete RemMini V3 pet from my attached reference. Ask for one image if missing. Use an existing checkout or clone the repo below in a fresh folder. Follow .agents/skills/remmini-pet/SKILL.md to draw, check and preview it locally. Submit a PR from my fork only after I confirm attribution, distribution terms and submission.")
+  $("start-pet").href = "codex://new?prompt=" + encodeURIComponent(create + "\n" + repo)
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t) })
   document.querySelectorAll("[data-label]").forEach(el => label(el, t(el.dataset.label)))
   $("query").placeholder = t("搜索宠物名称、ID 或标签|Search by name, ID or tag")
   for (const card of $("results").children) {
     const name = t(pets[card.dataset.pet].name)
+    card.querySelector(".get-app").href = installPrompt(addCommand(card.dataset.pet), true)
     for (const el of card.querySelectorAll(".tile-tools > *")) {
       label(el, el.textContent.trim() + " · " + name)
     }
   }
   if (!id) {
     document.title = t("宠物图鉴|Pet gallery") + " · RemMini"
+    $("license").href = "https://github.com/hjingsuper/remmini/blob/main/ARTWORK.md"
     $("license").textContent = t("素材说明|Artwork terms")
     filter()
     return
@@ -323,7 +342,9 @@ function render() {
   $("name").textContent = t(pets[id].name)
   $("description").textContent = t(pets[id].description)
   document.title = t(pets[id].name) + " · RemMini"
-  $("license").textContent = id === "rem-xl" ? t("雷姆 · 同人素材说明|Rem · Fan art terms") : t("小芽 · MIT 许可|Sprout · MIT")
+  $("artist").textContent = "by " + pets[id].author
+  $("license").textContent = pets[id].license + " · " + t("素材说明|Artwork terms")
+  $("license").href = "pets/" + id + "/LICENSE.txt?v=" + pets[id].revision
   downloads()
   playback()
 }
@@ -471,7 +492,6 @@ function makeCard(slug, pet) {
   find("h2").dataset.t = pet.name
   find("p").dataset.t = pet.description
   find(".pet-id").textContent = slug
-  find(".get-app").href = appLink(slug)
   find(".share-link").onclick = () => sharePet(slug)
   for (const tagName of pet.tags) {
     const chip = document.createElement("button")
@@ -488,7 +508,7 @@ function makeCard(slug, pet) {
   const pic = find("img")
   const thumbnail = find("canvas")
   const brush = thumbnail.getContext("2d")
-  pic.src = "pets/" + slug + "/wave.gif"
+  pic.src = "pets/" + slug + "/wave.gif?v=" + pet.revision
   $("results").append(card)
 
   let focus = null
@@ -561,6 +581,7 @@ document.addEventListener("keydown", event => {
 })
 
 function route() {
+  if ($("contribute").open) $("contribute").close()
   if (stage.classList.contains("zoom")) zoom()
   if (id) resetAssets()
   clearTimeout(timer)
@@ -593,6 +614,7 @@ function route() {
 }
 for (const [slug, pet] of Object.entries(pets)) makeCard(slug, pet)
 buildAtlases()
+$("create").onclick = () => $("contribute").showModal()
 document.querySelectorAll("[data-icon]").forEach(el => icon(el, el.dataset.icon))
 window.addEventListener("hashchange", route)
 window.addEventListener("pageshow", event => { if (event.persisted) route() })

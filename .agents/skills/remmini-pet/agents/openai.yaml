@@ -1,0 +1,4 @@
+interface:
+  display_name: "RemMini 桌宠制作"
+  short_description: "用一张参考图制作、验证并投稿完整的 V3 桌宠"
+  default_prompt: "用 $remmini-pet 根据我附上的图片制作完整 V3 桌宠，检查动作并在本地预览。"

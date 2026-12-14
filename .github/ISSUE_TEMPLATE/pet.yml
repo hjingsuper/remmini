@@ -1,0 +1,28 @@
+name: 提供一张图 · Request a pet
+description: 提交参考图，请社区协助制作。图片、说明和账号会公开。
+title: "[Pet] "
+body:
+  - type: textarea
+    id: reference
+    attributes:
+      label: 角色参考图 · Reference
+      description: 请拖入一张可公开的参考图。避免上传私人照片或含有隐私信息的截图。
+    validations:
+      required: true
+  - type: input
+    id: attribution
+    attributes:
+      label: 作者、来源和允许的使用范围 · Credit, source and terms
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 可选名称和动作偏好 · Optional name and preferences
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: 公开范围 · Permission
+      options:
+        - label: 我可以公开该图并授权制作桌宠、展示预览和提供素材下载。
+          required: true

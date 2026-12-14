@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="搜索雷姆和小芽，预览 19 组动作和 16 向视线，下载支持 Codex 任务联动的 RemMini V3 增强版。">
+  <meta name="description" content="搜索社区桌宠，预览 19 组动作和 16 向视线，下载支持 Codex 任务联动的 RemMini V3 增强版。">
   <title>宠物图鉴 · RemMini</title>
   <link rel="icon" href="leaf.svg">
-  <link rel="stylesheet" href="site.css?v=3.0.3">
-  <script type="module" src="site.js?v=3.0.2"></script>
+  <link rel="stylesheet" href="site.css?v=3.1.0">
+  <script type="module" src="site.js?v=3.1.0"></script>
 </head>
 <body>
   <header>
@@ -25,7 +25,11 @@
   </header>
   <main>
     <section id="gallery" aria-labelledby="gallery-title">
-      <h1 id="gallery-title" data-t="宠物图鉴|Pet gallery">宠物图鉴</h1>
+      <div class="gallery-heading">
+        <h1 id="gallery-title" data-t="宠物图鉴|Pet gallery">宠物图鉴</h1>
+        <button id="create" data-icon="arrow" aria-haspopup="dialog"><span data-t="制作与投稿|Create a pet">制作与投稿</span></button>
+      </div>
+      <p id="catalog-status" role="status">正在载入图鉴…</p>
       <form id="search" role="search">
         <label class="search-field" data-icon="search">
           <input id="query" type="search" maxlength="100" autocomplete="off" aria-label="搜索宠物"
@@ -53,7 +57,7 @@
         <a class="tile-main">
           <div class="poster">
             <span class="badge" data-t="V3 增强版|V3 Enhanced"></span>
-            <img width="192" height="208" alt="">
+            <img width="192" height="208" loading="lazy" alt="">
             <canvas width="192" height="208" aria-hidden="true" hidden></canvas>
           </div>
           <div class="tile-name"><h2></h2><span class="pet-id"></span><span data-icon="arrow"></span></div>
@@ -62,7 +66,7 @@
         <div class="tags"></div>
         <div class="tile-tools">
           <a class="preview-link" data-icon="eye"><span data-t="预览动作|Preview"></span></a>
-          <a class="get-app" data-icon="download"><span data-t="下载应用|Download"></span></a>
+          <a class="get-app" data-icon="terminal"><span data-t="安装宠物|Install"></span></a>
           <button class="share-link" data-icon="link"><span data-t="分享|Share"></span></button>
         </div>
       </article>
@@ -71,10 +75,10 @@
       <section class="preview card" aria-labelledby="name">
         <div class="byline">
           <a id="back" href="#/" data-icon="back"><span data-t="宠物图鉴|Pet gallery">宠物图鉴</span></a>
-          <span id="slug">rem-xl</span>
-          <span class="author">by hjingsuper</span>
+          <span id="slug"></span>
+          <span class="author" id="artist"></span>
         </div>
-        <h1 id="name">雷姆</h1>
+        <h1 id="name"></h1>
         <p id="description"></p>
         <div class="stage" id="stage">
           <canvas id="character" width="192" height="208" role="img"></canvas>
@@ -102,14 +106,17 @@
             <code id="command" tabindex="0"></code>
             <button id="copy" data-icon="copy" data-label="复制命令|Copy command"></button>
           </div>
-          <a class="wide" id="download" download data-icon="download"><span>下载 macOS 应用</span></a>
+          <div class="player-links">
+            <a class="wide" id="download" download data-icon="download"><span>下载播放器</span></a>
+            <a class="wide" id="open-player" data-icon="play"><span data-t="用播放器安装|Open in player">用播放器安装</span></a>
+          </div>
           <dl>
             <div><dt data-t="格式|Format">格式</dt><dd id="version"></dd></div>
             <div><dt data-t="图集|Atlas">图集</dt><dd id="size"></dd></div>
             <div><dt data-t="行数|Rows">行数</dt><dd id="rows"></dd></div>
             <div><dt data-t="视线|Gaze">视线</dt><dd data-t="16 向|16 directions">16 向</dd></div>
           </dl>
-          <a id="release" href="https://github.com/hjingsuper/remmini/releases/tag/v3.0.0" data-t="未获 Apple 公证 · 查看安装说明和校验值|Not notarized · Installation notes &amp; checksums">未获 Apple 公证 · 查看安装说明和校验值</a>
+          <a id="release" href="https://github.com/hjingsuper/remmini/releases/tag/v3.1.0" data-t="未获 Apple 公证 · 查看安装说明和校验值|Not notarized · Installation notes &amp; checksums">未获 Apple 公证 · 查看安装说明和校验值</a>
         </section>
         <section class="export card" aria-labelledby="export-title">
           <div class="asset-heading">
@@ -154,6 +161,17 @@
     <a id="license" href="https://github.com/hjingsuper/remmini/blob/main/ARTWORK.md"></a>
     <button id="share" hidden data-icon="link"><span data-t="复制分享链接|Copy link">复制分享链接</span></button>
   </footer>
+  <dialog id="contribute" aria-labelledby="contribute-title">
+    <div class="asset-heading">
+      <h2 id="contribute-title" data-t="用一张图制作桌宠|Start with one image"></h2>
+      <form method="dialog"><button data-icon="close" data-label="关闭|Close"></button></form>
+    </div>
+    <p data-t="打开 Codex，附上角色参考图。生成 19 组动作和 16 向视线后，先预览，再决定是否向 GitHub 投稿。|Attach a reference in Codex. Preview 19 animations and 16 gaze directions before deciding whether to submit to GitHub."></p>
+    <a id="start-pet" class="wide primary" data-icon="terminal"><span data-t="用 Codex 制作|Create in Codex"></span></a>
+    <a class="wide" href="https://github.com/hjingsuper/remmini/blob/main/CONTRIBUTING.md" data-t="查看制作与投稿指南|Contribution guide"></a>
+    <a class="wide" href="https://github.com/hjingsuper/remmini/issues/new?template=pet.yml" data-t="在 GitHub 公开征集协助|Request help on GitHub"></a>
+    <small data-t="需要支持图像生成的 Codex。投稿需有分发权限，维护者合并后上架。Issue 里的参考图会公开。|Requires image generation in Codex. Submit only art you can distribute. The maintainer reviews and merges submissions. Issue attachments are public."></small>
+  </dialog>
   <dialog id="sheets" aria-labelledby="sheet-title">
     <div class="asset-heading">
       <h2 id="sheet-title"></h2>

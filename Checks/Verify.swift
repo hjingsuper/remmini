@@ -1,9 +1,39 @@
 import AppKit
+import CryptoKit
 import SQLite3
 
 @main enum Verify {
   static func main() throws {
     let args = Array(CommandLine.arguments.dropFirst())
+    precondition(PetLibrary.requested(URL(string: "remmini://install/new-pet-12")!) == "new-pet-12")
+    for bad in [
+      "remmini://install/../oops", "remmini://install/test?src=other", "remmini://other/name",
+      "remmini://install/x%2Fy",
+    ] {
+      precondition(PetLibrary.requested(URL(string: bad)!) == nil)
+    }
+    if args.first == "--archive", args.count == 3 {
+      let sandbox = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? FileManager.default.removeItem(at: sandbox) }
+      let library = PetLibrary(home: sandbox)
+      let bytes = try Data(contentsOf: URL(fileURLWithPath: args[2]))
+      let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+      let id = args[1]
+      let folder = try library.install(id, zip: bytes, sha: digest)
+      precondition(library.selected == id && library.installed == [id])
+      _ = try library.install(id, zip: bytes, sha: digest)
+      precondition((try? library.install("wrong-" + id, zip: bytes, sha: digest)) == nil)
+      precondition((try? library.install(id, zip: bytes, sha: "bad")) == nil)
+      precondition(library.selected == id)
+      let file = folder.appendingPathComponent("activities.webp")
+      try Data("keep".utf8).write(to: file)
+      precondition((try? library.install(id, zip: bytes, sha: digest)) == nil)
+      precondition((try? Data(contentsOf: file)) == Data("keep".utf8))
+      try library.select(nil)
+      precondition(library.selected == nil)
+      print("Passed: isolated V3 installation, selection, integrity and overwrite protection")
+      return
+    }
     let art = Artwork()
     precondition(art.cells.count == 21 && art.cells.flatMap { $0 }.count == 92)
     for (r, strip) in art.cells.enumerated() {

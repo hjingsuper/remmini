@@ -22,18 +22,12 @@ retire_previous() {
 }
 # Only clean our newly created stage. Keep the old bundle if a rollback ever fails.
 trap 'if [[ ! -d "$previous" ]]; then rm -rf "$stage"; fi' EXIT
-version=3.0.0
+version=3.1.0
 make_bundle() {
-  local executable="$1" output="$2" pet="$3" identifier="$4"
+  local executable="$1" output="$2" identifier="$3"
   local resources="$output/Contents/Resources"
-  local art="$resources/$pet"
-  mkdir -p "$output/Contents/MacOS" "$art"
+  mkdir -p "$output/Contents/MacOS" "$resources"
   install -m 755 "$executable" "$output/Contents/MacOS/RemMini"
-  # Only package the two public web assets and their manifest.
-  /usr/bin/unzip -q "docs/pets/$pet/$pet-v3.zip" pet.json spritesheet.webp activities.webp -d "$art"
-  [[ -s "$art/activities.webp" ]]
-  [[ "$(/usr/bin/plutil -extract id raw -o - "$art/pet.json")" == "$pet" ]]
-  [[ "$(/usr/bin/plutil -extract spriteVersionNumber raw -o - "$art/pet.json")" == 3 ]]
   cp LICENSE ARTWORK.md "$resources/"
   cat > "$output/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -42,17 +36,19 @@ make_bundle() {
 <key>CFBundleIdentifier</key><string>$identifier</string>
 <key>CFBundleName</key><string>RemMini</string>
 <key>CFBundleDisplayName</key><string>RemMini</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleVersion</key><string>31</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
-<key>RemMiniPet</key><string>$pet</string>
+<key>CFBundleURLTypes</key><array><dict>
+<key>CFBundleURLName</key><string>$identifier</string>
+<key>CFBundleURLSchemes</key><array><string>remmini</string></array>
+</dict></array>
 </dict></plist>
 PLIST
   /usr/bin/plutil -lint "$output/Contents/Info.plist"
-  ./script/check_player.sh "$art"
   /usr/bin/codesign --force --options runtime --sign - "$output"
   /usr/bin/codesign --verify --strict --all-architectures --verbose=1 "$output"
 }
@@ -66,21 +62,19 @@ if [[ "$mode" == "--package" ]]; then
   done
   xcrun lipo -create "$stage/arm64" "$stage/x86_64" -output "$stage/RemMini"
   xcrun lipo "$stage/RemMini" -verify_arch arm64 x86_64
-  for pet in rem-xl sprout-mini; do
-    name=RemMini-Rem
-    if [[ "$pet" == "sprout-mini" ]]; then name=RemMini-Sprout; fi
-    make_bundle "$stage/RemMini" "$stage/$name.app" "$pet" "io.github.hjingsuper.remmini.$pet"
-    (cd "$stage" && /usr/bin/zip -qXr "$name.zip" "$name.app")
-  done
-  (cd "$stage" && shasum -a 256 RemMini-*.zip > SHA256SUMS)
-  mv "$stage"/RemMini-*.zip "$stage/SHA256SUMS" dist/
+  ./script/check_player.sh
+  make_bundle "$stage/RemMini" "$bundle" "io.github.hjingsuper.remmini"
+  (cd "$stage" && /usr/bin/zip -qXr RemMini.zip RemMini.app && shasum -a 256 RemMini.zip > SHA256SUMS)
+  mv "$stage/RemMini.zip" "$stage/SHA256SUMS" dist/
+  /usr/bin/shasum -a 256 "$bundle/Contents/MacOS/RemMini"
   cat dist/SHA256SUMS
   exit 0
 fi
 
 swift build -c release
 bin="$(swift build -c release --show-bin-path)"
-make_bundle "$bin/RemMini" "$bundle" rem-xl local.remmini.taskplayer
+./script/check_player.sh
+make_bundle "$bin/RemMini" "$bundle" local.remmini.development
 # Keep the current process and its bundle untouched until the candidate passes.
 pid_for_app() {
   while read -r pid; do

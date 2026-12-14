@@ -6,7 +6,11 @@ The [MIT license](LICENSE) covers RemMini code, Sprout and its original art, she
 
 | 路径 / Path | 内容 / Contents |
 | --- | --- |
-| `docs/pets/rem-xl/` | 雷姆同人素材 · Rem fan artwork |
-| `docs/pets/sprout-mini/`, `docs/sprout.gif` | 小芽 · Sprout (MIT) |
+| [pets/rem-xl](pets/rem-xl/LICENSE) | 雷姆同人素材 · Rem fan artwork |
+| [pets/sprout-mini](pets/sprout-mini/LICENSE), `docs/sprout.gif` | 小芽 · Sprout (MIT) |
+
+社区角色的许可见各自的 `pets/<id>/LICENSE`，包括由其生成的预览和安装素材。投稿前请确认你可以公开分发作品，并允许本站转换格式、制作预览、提供下载。无需把美术授予 MIT。
+
+Each community pet and its generated assets follow the terms in its own folder. Contributors must be able to distribute the artwork and allow format conversion, public previews and downloads. The code license does not override the artist’s terms.
 
 用户自行导入的角色保留其原有许可。Imported packs retain their own terms.

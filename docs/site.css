@@ -87,6 +87,14 @@ nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; h
 
 /* Gallery */
 #gallery { padding: clamp(26px, 4.6vh, 46px) 0 12px }
+.gallery-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+#create { font-size: 14px; font-weight: 580; border-radius: 22px; border: 1px solid var(--line); padding: 8px 15px; background: var(--panel); gap: 5px }
+.gallery-heading svg { order: 1 }
+#contribute { width: min(92vw,450px); padding: 22px }
+#contribute p { margin: 10px 0 4px; font-size: 15px; line-height: 1.65 }
+#contribute small { display: block; color: var(--muted); margin-top: 14px; line-height: 1.6 }
+#catalog-status { margin-top: 12px; color: var(--muted) }
+#catalog-status:empty { display: none }
 #gallery-title { font-size: clamp(30px, 2.6vw, 38px); line-height: 1.22; letter-spacing: -.035em; font-weight: 800 }
 #search { display: flex; height: 50px; margin-top: 22px; gap: 12px }
 .search-field {
@@ -115,8 +123,9 @@ nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; h
 #count { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums }
 /* Keep empty columns when the catalogue or a search fills only part of a row. */
 #results { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 22px }
-.tile { display: flex; flex-direction: column; padding: 7px 7px 0; box-shadow: 0 4px 16px #56320508; transition: box-shadow .17s, border-color .17s }
-.tile-main { display: block; border-radius: 13px; text-align: left }
+.tile { --base: #f5f1ff; --square: #ece6fc; display: flex; flex-direction: column; padding: 7px 7px 0; box-shadow: 0 4px 16px #56320508; transition: box-shadow .17s, border-color .17s }
+.dark .tile { --base: #302943; --square: #39324d }
+.tile-main { overflow-wrap: anywhere; display: block; border-radius: 13px; text-align: left }
 .poster {
   display: grid;
   place-items: center;
@@ -150,12 +159,12 @@ nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; h
 }
 .badge::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #60cc50 }
 .tile-name { display: flex; align-items: center; gap: 14px; margin: 15px 14px 7px }
-.tile-name h2 { font-size: 23px; line-height: 1.32; letter-spacing: -.02em; font-weight: 720 }
-.pet-id { color: var(--muted); font: 14px ui-monospace, Menlo, monospace }
+.tile-name h2 { min-width: 0; font-size: 23px; line-height: 1.32; letter-spacing: -.02em; font-weight: 720 }
+.pet-id { max-width: 48%; overflow-wrap: anywhere; color: var(--muted); font: 14px ui-monospace, Menlo, monospace }
 .tile-name span:last-child { display: flex; margin-left: auto; transition: transform .2s }
 .tile-main p { margin-inline: 14px; font-size: 15px; line-height: 1.6; color: var(--muted); text-wrap: balance }
 .tags { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; align-content: flex-end; margin: 12px 14px 17px }
-.tags button { font-size: 13px; line-height: 1.3; padding: 4px 12px; border-radius: 16px; background: var(--soft); color: var(--muted) }
+.tags button { max-width: 100%; overflow-wrap: anywhere; font-size: 13px; line-height: 1.3; padding: 4px 12px; border-radius: 16px; background: var(--soft); color: var(--muted) }
 .tile-tools {
   margin-inline: 7px;
   display: grid;
@@ -197,8 +206,9 @@ nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; h
   margin-top: clamp(16px, 2.7vh, 26px);
 }
 .preview { padding: 19px 22px 20px }
-.byline { display: flex; align-items: center; gap: 13px; color: var(--muted); font: 13px/1.4 ui-monospace, Menlo, monospace }
+.byline { flex-wrap: wrap; overflow-wrap: anywhere; display: flex; align-items: center; gap: 13px; color: var(--muted); font: 13px/1.4 ui-monospace, Menlo, monospace }
 #back { gap: .42em; border-right: 1px solid var(--line); padding-right: 14px; font: 550 14px/1.3 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; color: var(--ink) }
+#name, #description, #license { overflow-wrap: anywhere }
 #name { font-size: 40px; line-height: 1.17; font-weight: 800; margin: 13px 0 6px; letter-spacing: -.025em }
 #description { font-size: 16px; color: var(--muted); margin-bottom: 14px; line-height: 1.48; text-wrap: pretty }
 .stage {
@@ -289,6 +299,9 @@ aside { display: grid; gap: 14px; min-width: 0 }
 aside .card { padding: 18px; border-color: var(--warm); background: linear-gradient(118deg,var(--accent),var(--bg)) }
 aside .export { background: var(--panel); border-color: var(--line) }
 aside h2, dialog h2 { font-size: 21px; line-height: 1.3; font-weight: 720; margin-bottom: 12px }
+.player-links { display: flex; gap: 8px }
+.player-links .wide { font-size: 14px; gap: 4px; text-align: center }
+#open-player { background: var(--panel) }
 #formats { box-shadow: inset 0 0 0 1px var(--line) }
 .wide {
   width: 100%;
@@ -415,7 +428,10 @@ body:has(dialog[open]) { overflow: hidden }
   nav { grid-template-columns: 1fr auto; height: auto; min-height: 56px }
   .tools { grid-column: 2; gap: 11px; font-size: 15px }
   .github { padding: 0; border: none }
-  .github span, .author { display: none }
+  .github span { display: none }
+  .byline { gap: 8px }
+  .player-links .wide { font-size: 12px }
+  #create { font-size: 13px; padding: 7px 10px }
   .brand { font-size: 22px }
   #gallery { padding-top: 24px }
   #gallery-title { font-size: 28px }
@@ -464,6 +480,7 @@ body:has(dialog[open]) { overflow: hidden }
   footer > * + * { padding-left: 9px }
 }
 @media (max-width: 365px) {
+  .player-links .wide svg { display: none }
   .stage:not(.zoom) #character { top: 13%; height: 71% }
   .poses[data-group="0"] { --columns: 3 }
   .poses[data-group="3"] button { flex-direction: column }
